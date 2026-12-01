@@ -23,6 +23,7 @@ const { createClient } = require('./lib/churchsuite');
 const { buildReport } = require('./lib/churchsuite-report');
 const { applySync, formatSync } = require('./lib/churchsuite-sync');
 const { sendBrevoEmail, escapeHtml } = require('../utils/email');
+const { summaryHtml, changedDates, DIVIDER } = require('./lib/churchsuite-email');
 
 const DRY = process.argv.includes('--dry');
 const APPLY = !DRY && process.env.CS_SYNC_MODE === 'apply';
@@ -125,7 +126,7 @@ async function run() {
   }
 
   const changedHtml = first ? '' :
-    `<h3 style="font-family:sans-serif">What's changed since the last report (${escapeHtml(last.created_at.toUTCString())})</h3>` +
+    `<h3 style="font-family:sans-serif">Changed since the last email (${escapeHtml(last.created_at.toUTCString())})</h3>` +
     changed.map(k => {
       const oldLines = new Set((before[k] || '').split('\n'));
       const fresh = now[k].split('\n').filter(l => l.trim() && !oldLines.has(l));
@@ -136,28 +137,28 @@ async function run() {
   // Questions waiting on Settings → ChurchSuite (item 3) — answered once there, then the sync remembers.
   const { rows: [{ n: openQuestions }] } = await pool.query(
     "SELECT COUNT(*)::int AS n FROM churchsuite_questions WHERE church_id = $1 AND status = 'open'", [church.id]);
-  const questionsHtml = openQuestions
-    ? `<p style="font-family:sans-serif"><strong>${openQuestions} question(s)</strong> waiting for you — answer them once and the sync remembers: ` +
-      `<a href="${process.env.FRONTEND_URL || 'https://songstack.church'}/settings?tab=churchsuite">Settings → ChurchSuite</a></p>`
-    : '';
 
-  const html = questionsHtml +
-    (APPLY
-      ? `<p style="font-family:sans-serif">ChurchSuite → SongStack <strong>sync</strong> for ${escapeHtml(church.name)}.</p>` +
-        `<h3 style="font-family:sans-serif">${applied ? 'Changed in SongStack just now' : 'Nothing changed in SongStack this time'}</h3>` + pre(syncText) +
-        `<p style="font-family:sans-serif;font-size:12px;color:#666">To undo the latest run: backend/migrations/2026-11-17-churchsuite-undo-last-run.sql in the Railway Data tab.</p>`
-      : `<p style="font-family:sans-serif">ChurchSuite → SongStack <strong>dry run</strong> for ${escapeHtml(church.name)}. ` +
-        `Nothing has been changed in SongStack — this shows what a sync <em>would</em> do.</p>` +
-        `<h3 style="font-family:sans-serif">What the sync would do</h3>` + pre(syncText)) +
-    pre(summary) + changedHtml +
-    `<h3 style="font-family:sans-serif">Full report</h3>` + pre(text);
+  // Plain-English summary first, then a dividing line, then the detailed report for checking (Jon, 2026-12-01).
+  const html =
+    summaryHtml({ sync, apply: APPLY, changed: changedDates(changed), openQuestions, first,
+      frontendUrl: process.env.FRONTEND_URL || 'https://songstack.church' }) +
+    DIVIDER +
+    `<h3 style="font-family:sans-serif">${APPLY ? 'Sync log' : 'What the sync would do'}</h3>` + pre(syncText) +
+    `<h3 style="font-family:sans-serif">Counts</h3>` + pre(summary) + changedHtml +
+    `<h3 style="font-family:sans-serif">Full comparison (after the sync)</h3>` + pre(text) +
+    (APPLY ? `<p style="font-family:sans-serif;font-size:12px;color:#666">To undo the latest run: backend/migrations/2026-11-17-churchsuite-undo-last-run.sql in the Railway Data tab.</p>` : '');
+
+  const toCheck = sync.notes.length + openQuestions;
+  const check = toCheck ? ` · ${toCheck} to check` : '';
+  const n = sync.actions.length;
+  const subject = APPLY
+    ? `ChurchSuite sync: ${n ? `${n} change${n === 1 ? '' : 's'} made in SongStack` : 'nothing changed in SongStack'}${check} (${church.name})`
+    : `ChurchSuite preview: ${n ? `a sync would make ${n} change${n === 1 ? '' : 's'}` : 'a sync would change nothing'}${check} (${church.name})`;
 
   await send({
     to: CS_SHADOW_EMAIL,
     toName: church.name,
-    subject: applied ? `ChurchSuite sync: ${sync.actions.length} change(s) made in SongStack (${church.name})`
-      : first ? `ChurchSuite ${APPLY ? 'sync' : 'dry run'}: first report (${church.name})`
-      : `ChurchSuite ${APPLY ? 'sync' : 'dry run'}: ${changed.length} date(s) changed (${church.name})`,
+    subject,
     htmlContent: html,
   });
   await pool.query('INSERT INTO churchsuite_shadow_reports (church_id, report_hash, report_text) VALUES ($1,$2,$3)', [church.id, hash, stored]);

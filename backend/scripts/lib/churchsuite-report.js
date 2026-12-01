@@ -131,7 +131,7 @@ async function buildReport(cs, ss, from, to, peopleAnswers = new Map()) {
 
     // Frozen on the day (Jon, 2026-11-23): the sync never changes a plan on or before the day of its service.
     if (date <= londonToday()) say('  ❄ Today or earlier — frozen: the sync doesn\'t change plans on the day (fix anything in SongStack directly).');
-    if (!cps.length) { say('  → Only in SongStack. A sync would leave it alone (not linked).'); emit(out.join('\n') + '\n'); continue; }
+    if (!cps.length) { say('  → Only in SongStack. A sync would leave it alone (not linked).'); tally.identical++; emit(out.join('\n') + '\n'); continue; }
     if (!sps.length) { say(`  → Only in ChurchSuite. A sync would CREATE a SongStack plan${cps.length > 1 ? ` with ${cps.length} service times` : ''}.`); changes++; emit(out.join('\n') + '\n'); continue; }
     if (sps.length > 1) say(`  ⚠ ${sps.length} SongStack plans on this date — comparing with the first only.`);
 
