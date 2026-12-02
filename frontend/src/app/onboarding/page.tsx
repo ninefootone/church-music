@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
-import { useAuth, SignInButton } from '@clerk/nextjs'
+import { useAuth, useUser, SignInButton, SignOutButton } from '@clerk/nextjs'
 import { ArrowLeft } from 'lucide-react'
 import api, { setAuthToken } from '@/lib/api'
 import { rememberChurchId } from '@/lib/activeChurch'
@@ -11,6 +11,7 @@ import { rememberChurchId } from '@/lib/activeChurch'
 export default function OnboardingPage() {
   const router = useRouter()
   const { getToken, isSignedIn, isLoaded } = useAuth()
+  const { user } = useUser()
   const searchParams = useSearchParams()
   const [mode, setMode] = useState<'choose' | 'create' | 'join'>('choose')
   const [churchName, setChurchName] = useState('')
@@ -26,6 +27,13 @@ export default function OnboardingPage() {
   }, [searchParams])
 
   const redirectUrl = typeof window !== 'undefined' ? window.location.href : ''
+
+  // Wrong-account escape hatch. Someone who signs in with the wrong Google account lands here with
+  // no way out except clearing cookies. After signing out: with an invite code, come back here so
+  // the "Sign in to join" panel keeps the code; otherwise go straight to sign-in to pick again.
+  const signedInEmail = user?.primaryEmailAddress?.emailAddress
+  const inviteParam = searchParams.get('code')
+  const signOutRedirect = inviteParam ? `/onboarding?code=${encodeURIComponent(inviteParam)}` : '/sign-in'
 
   // /browse (free song library) is deliberately NOT advertised here — it's reached by a link on the
   // Music Ministry site. But someone who has already used it and lands here (e.g. after signing in
@@ -226,6 +234,15 @@ export default function OnboardingPage() {
               </button>
             </div>
           </form>
+        )}
+
+        {ready && isLoaded && isSignedIn && signedInEmail && (
+          <p className="onboarding-signed-in">
+            Signed in as <strong>{signedInEmail}</strong>. Not you?{' '}
+            <SignOutButton redirectUrl={signOutRedirect}>
+              <button type="button" className="link-brand onboarding-signout-btn">Sign out</button>
+            </SignOutButton>
+          </p>
         )}
       </div>
     </div>
