@@ -177,7 +177,7 @@ async function reconcile(client, ctx) {
     let ex = answered ? free(r => r.type === 'song' && r.song_id === answered.id) : null;
     if (!ex) {
       const songs = svc.filter(r => r.type === 'song' && !used.has(r.id));
-      const idx = matchSong(c.label, songs, new Set());
+      const idx = matchSong(c.plain_label || c.label, songs, new Set());
       if (idx >= 0) ex = songs[idx];
     }
     if (ex) { used.add(ex.id); target.push({ row: ex, c, at }); continue; }
@@ -195,8 +195,14 @@ async function reconcile(client, ctx) {
       else target.push({ insert: { type: 'song_slot', title: c.label }, c, at });
       continue;
     }
-    const item = free(r => r.type !== 'song' && r.type !== 'song_slot' && norm(r.title || '') && norm(r.title) === norm(c.label));
+    const isItem = r => r.type !== 'song' && r.type !== 'song_slot' && norm(r.title || '');
+    const item = free(r => isItem(r) && norm(r.title) === norm(c.label));
+    // Item from before ChurchSuite headings were added ("2 Cor 13:11-14" → "Reading: 2 Cor 13:11-14", 2026-12-02):
+    // keep the row (and its notes) and rename it rather than removing and re-adding it.
+    const old = !item && c.plain_label && norm(c.plain_label) !== norm(c.label)
+      ? free(r => isItem(r) && norm(r.title) === norm(c.plain_label)) : null;
     if (item) { used.add(item.id); target.push({ row: item, c, at }); }
+    else if (old) { used.add(old.id); target.push({ row: old, c, at, rename: c.label }); }
     else target.push({ insert: { type: 'custom', title: c.label }, c, at });
   }
 
@@ -246,6 +252,11 @@ async function reconcile(client, ctx) {
   for (const t of target.filter(x => x.row)) {
     const { row: r, c, at } = t;
     t.id = r.id;
+    if (t.rename) {
+      await client.query('UPDATE plan_items SET title = $1 WHERE id = $2', [t.rename, r.id]);
+      await log('set_item', { item_id: r.id, field: 'title', before: r.title, after: t.rename });
+      say(`Renamed "${r.title}" to "${t.rename}" (heading from ChurchSuite)`);
+    }
     const st = want(at);
     if ((r.st || []).join() !== st.join()) {
       await client.query('UPDATE plan_items SET service_times = $1::time[] WHERE id = $2', [st, r.id]);

@@ -177,7 +177,7 @@ async function buildReport(cs, ss, from, to, peopleAnswers = new Map()) {
       if (s.kind !== 'song') {
         // A song entered as a general item in ChurchSuite (e.g. a carol under "Misc")?
         if (STRUCTURAL.test(norm(s.label))) continue;
-        const idx = matchSong(s.label, ssSongs, used);
+        const idx = matchSong(s.plain_label || s.label, ssSongs, used);
         if (idx < 0) continue;
         asSongIds.add(s.id); used.add(idx); order.push(idx); csSongCount++;
         songLines.push(`      ℹ ${s.label}: a general item in ChurchSuite, matched to SongStack song "${ssSongTitle(ssSongs[idx])}"`);

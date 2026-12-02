@@ -102,7 +102,12 @@ function createClient(clientId, clientSecret) {
         author = answer(it.question_responses, 'Artist/Author');
       }
       if (!ref && it.library_item_id) ref = `lib:${it.library_item_id}`;
-      out.push({ id: it.id, kind, label, key, author, people, peopleRefs, ref, words: answer(it.question_responses, 'Words'),
+      // ChurchSuite's heading (its item type, e.g. READING) goes in front of the title when the title doesn't already say
+      // it: "2 Cor 13:11-14" → "Reading: 2 Cor 13:11-14" (Jon, 2026-12-02). plain_label keeps the bare title for matching.
+      const plainLabel = label;
+      const heading = kind === 'item' && it.name ? itemHeading(typeName, it.name) : null;
+      if (heading) label = `${heading}: ${it.name}`;
+      out.push({ id: it.id, kind, label, plain_label: plainLabel, key, author, people, peopleRefs, ref, words: answer(it.question_responses, 'Words'),
         slot_title: slotTitle, duration: Number.isFinite(it.duration) && it.duration > 0 ? it.duration : null,
         time_start: it.time_start || '', type_name: typeName });
     }
@@ -129,4 +134,21 @@ const titleVariants = t => {
   return [...new Set(out.filter(Boolean))];
 };
 
-module.exports = { createClient, norm, titleVariants };
+// Heading to put in front of a non-song item's title, or null. ChurchSuite shows each item's TYPE as a small heading
+// (WELCOME, READING, PRAYERS…); SongStack has titles only. Usually the title already says it ("Prayers" under PRAYERS,
+// "Confession - All-Age 1" under CONFESSION / ASSURANCE) — only add the heading when it doesn't, and never for
+// catch-all types (Misc…) or set-up / rehearsal items (those are left out of plans by matching their titles).
+const GENERIC_HEADINGS = /^(misc|miscellaneous|general|other|item|items|note|notes|info|information|untitled)$/;
+const SETUP_WORDS = /\b(set ?up|tech|rehearsal|sound ?check)\b/;
+function itemHeading(typeName, name) {
+  const t = norm(typeName), n = norm(name);
+  if (!t || !n || GENERIC_HEADINGS.test(t) || SETUP_WORDS.test(t) || SETUP_WORDS.test(n)) return null;
+  // Same word in both, allowing plurals/endings ("Prayer" / "Prayers", "Children's" / "Children"): first 5 letters.
+  const stem = w => w.slice(0, 5);
+  const titleStems = new Set(n.split(' ').filter(w => w.length >= 3).map(stem));
+  if (t.split(' ').filter(w => w.length >= 3).some(w => titleStems.has(stem(w)))) return null;
+  const h = typeName.trim().replace(/\s+/g, ' ');
+  return (h === h.toUpperCase() ? h.charAt(0) + h.slice(1).toLowerCase() : h.charAt(0).toUpperCase() + h.slice(1));   // READING → Reading
+}
+
+module.exports = { createClient, norm, titleVariants, itemHeading };

@@ -51,6 +51,10 @@ UPDATE plan_items pi SET duration_minutes = NULL
   FROM undo_run u
  WHERE u.action = 'set_item' AND u.detail->>'field' = 'duration_minutes' AND pi.id = (u.detail->>'item_id')::uuid
    AND pi.duration_minutes = (u.detail->>'after')::int;
+UPDATE plan_items pi SET title = u.detail->>'before'
+  FROM undo_run u
+ WHERE u.action = 'set_item' AND u.detail->>'field' = 'title' AND pi.id = (u.detail->>'item_id')::uuid
+   AND pi.title = u.detail->>'after';
 UPDATE plan_items pi SET content = NULL
   FROM undo_run u
  WHERE u.action = 'set_item' AND u.detail->>'field' = 'content' AND pi.id = (u.detail->>'item_id')::uuid
