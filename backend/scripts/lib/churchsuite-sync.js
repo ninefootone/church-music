@@ -29,7 +29,7 @@
 
 const crypto = require('crypto');
 const { norm, titleVariants } = require('./churchsuite');
-const { csServiceTime, groupServices, matchSong, likelySamePerson, ssSongVariants, STRUCTURAL } = require('./churchsuite-report');
+const { csServiceTime, groupServices, adoptMovedPlans, matchSong, likelySamePerson, ssSongVariants, STRUCTURAL } = require('./churchsuite-report');
 // NB the Railway cron service installs only the ROOT package.json (pg, dotenv…) — don't require backend modules that
 // need other npm packages (utils/sanitize needs sanitize-html → crashed the job on 2026-11-18).
 const { formatClock } = require('../../utils/extraTimes');
@@ -352,6 +352,7 @@ async function applySync({ pool, cs, churchId, from, to, apply, runId, recordQue
       WHERE church_id = $1 AND status = 'answered' AND answer = 'keep'`, [churchId])).rows.map(x => x.k));
   const ssPlans = (await pool.query(
     `SELECT id, to_char(plan_date, 'YYYY-MM-DD') AS date, to_char(plan_start_time, 'HH24:MI') AS start,
+            churchsuite_synced_at IS NOT NULL AS synced,
             CASE WHEN plan_start_time IS NULL THEN '{}'::text[]
                  ELSE ARRAY(SELECT to_char(t, 'HH24:MI') FROM unnest(ARRAY[plan_start_time] || extra_times) t ORDER BY t) END AS times
        FROM plans
@@ -365,18 +366,21 @@ async function applySync({ pool, cs, churchId, from, to, apply, runId, recordQue
   for (const date of dates) {
    // One SongStack plan per group of nearby services (see groupServices: 9:15 + 11:00 together, 7pm separate).
    const dayGroups = groupServices(csPlans.filter(p => p.date === date).sort((a, b) => a.serviceTime.localeCompare(b.serviceTime)));
-   for (const cps of dayGroups) {
-    const sps = ssPlans.filter(p => p.date === date);
-    const times = [...new Set(cps.map(p => p.serviceTime).filter(Boolean))].sort();
+   const sps = ssPlans.filter(p => p.date === date);
+   const groupTimes = dayGroups.map(cps => [...new Set(cps.map(p => p.serviceTime).filter(Boolean))].sort());
+   // By time first; then a service ChurchSuite MOVED keeps its existing plan (adoptMovedPlans — 13 Dec 2026 bug).
+   const picked = adoptMovedPlans(groupTimes, groupTimes.map(times => (times.length
+     ? sps.filter(p => (p.start ? times.includes(p.start) : sps.length === 1 && dayGroups.length === 1))
+     : (sps.length === 1 ? sps : []))), sps);
+   for (const [gi, cps] of dayGroups.entries()) {
+    const times = groupTimes[gi];
     // Two plans on one date (morning + evening): say which one each line is about.
     const tag = dayGroups.length > 1 ? `[${times.length ? times.map(formatClock).join(' & ') : 'no time'}] ` : '';
     const note = text => notes.push({ date, text: tag + text });
     const act = text => actions.push({ date, text: tag + text });
 
     // Which SongStack plan does ChurchSuite control here? (header)
-    const controlled = times.length
-      ? sps.filter(p => (p.start ? times.includes(p.start) : sps.length === 1 && dayGroups.length === 1))
-      : (sps.length === 1 ? sps : []);
+    const controlled = picked[gi];
     if (controlled.length > 1) { note(`${controlled.length} SongStack plans at ChurchSuite's service times on this date — skipped (not sure which to update).`); continue; }
     if (!times.length && sps.length > 1) { note(`${sps.length} SongStack plans on this date and no service time in ChurchSuite's plan names — skipped.`); continue; }
     const creating = controlled.length === 0;
@@ -420,6 +424,19 @@ async function applySync({ pool, cs, churchId, from, to, apply, runId, recordQue
         if (!team.has(norm(pr.name))) team.set(norm(pr.name), pr);
       }
       const accounted = new Set();   // plan_musicians ids that correspond to someone in ChurchSuite
+      // A member gets ALL their default roles (Team → member → Roles), one row each — same as the plan's "Add
+      // musician" sheet. (Until 2026-12-04 only the FIRST role was added: Benjamin Smith came in as Leader only.)
+      const addMember = async (mem, csName) => {
+        const roles = (mem.default_roles && mem.default_roles.length) ? [...new Set(mem.default_roles)] : [DEFAULT_ROLE];
+        for (const role of roles) {
+          const ins = await client.query(
+            'INSERT INTO plan_musicians (plan_id, user_id, name, role) VALUES ($1,$2,$3,$4) RETURNING id',
+            [planId, mem.user_id, mem.name, role]);
+          accounted.add(ins.rows[0].id);
+          await log('add_musician', { musician_id: ins.rows[0].id, name: csName, role, linked: true });
+        }
+        return roles;
+      };
       for (const [k, { name, key: pkey }] of team) {
         const answer = pkey ? peopleAnswers.get(pkey) : null;
         const onPlan = mus.find(m => norm(m.name) === k);
@@ -433,13 +450,8 @@ async function applySync({ pool, cs, churchId, from, to, apply, runId, recordQue
           if (mem) {
             const already = mus.find(m => m.user_id === mem.user_id || norm(m.name) === norm(mem.name)) || nickOnPlan;
             if (already) { accounted.add(already.id); continue; }
-            const role = (mem.default_roles && mem.default_roles[0]) || DEFAULT_ROLE;
-            const ins = await client.query(
-              'INSERT INTO plan_musicians (plan_id, user_id, name, role) VALUES ($1,$2,$3,$4) RETURNING id',
-              [planId, mem.user_id, mem.name, role]);
-            accounted.add(ins.rows[0].id);
-            await log('add_musician', { musician_id: ins.rows[0].id, name, linked: true });
-            act(`Added ${mem.name} to the music team as ${role} (ChurchSuite: ${name}; linked to their account)`);
+            const roles = await addMember(mem, name);
+            act(`Added ${mem.name} to the music team as ${roles.join(', ')} (ChurchSuite: ${name}; linked to their account)`);
             continue;
           }
           // The member has left the church since — fall through and ask again.
@@ -470,13 +482,16 @@ async function applySync({ pool, cs, churchId, from, to, apply, runId, recordQue
           if (pkey) ask('person', pkey, date, null, { name, suggestion: null, candidates: mem.map(m => ({ user_id: m.user_id, name: m.name })) });
           continue;
         }
-        const role = (mem[0] && mem[0].default_roles && mem[0].default_roles[0]) || DEFAULT_ROLE;
+        if (mem[0]) {
+          const roles = await addMember(mem[0], name);
+          act(`Added ${name} to the music team as ${roles.join(', ')} (linked to their account)`);
+          continue;
+        }
         const ins = await client.query(
-          'INSERT INTO plan_musicians (plan_id, user_id, name, role) VALUES ($1,$2,$3,$4) RETURNING id',
-          [planId, mem[0] ? mem[0].user_id : null, mem[0] ? mem[0].name : name, role]);
+          'INSERT INTO plan_musicians (plan_id, user_id, name, role) VALUES ($1,NULL,$2,$3) RETURNING id', [planId, name, DEFAULT_ROLE]);
         accounted.add(ins.rows[0].id);
-        await log('add_musician', { musician_id: ins.rows[0].id, name, linked: !!mem[0] });
-        act(`Added ${name} to the music team as ${role}${mem[0] ? ' (linked to their account)' : ' (name only — not a SongStack member)'}`);
+        await log('add_musician', { musician_id: ins.rows[0].id, name, linked: false });
+        act(`Added ${name} to the music team as ${DEFAULT_ROLE} (name only — not a SongStack member)`);
       }
       // Musicians not in ChurchSuite are removed — only once ChurchSuite has a music team for the date (an empty team
       // usually just means the rota isn't done yet). Every row counts (someone on Vocals AND Keys is two rows);

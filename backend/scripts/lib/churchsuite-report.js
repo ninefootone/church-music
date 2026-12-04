@@ -109,10 +109,10 @@ async function buildReport(cs, ss, from, to, peopleAnswers = new Map()) {
    // Same grouping as the sync: nearby ChurchSuite services = one SongStack plan; a far-apart one (evening) = its own.
    const groups = groupServices(csPlans.filter(p => p.date === date).sort((a, b) => a.serviceTime.localeCompare(b.serviceTime)));
    const daySs = ss.plans.filter(p => p.date === date);
-   const units = groups.map(g => {
-     const times = g.map(p => p.serviceTime).filter(Boolean);
-     return { cps: g, sps: daySs.filter(p => (p.start ? times.includes(p.start) : groups.length === 1 && daySs.length === 1)) };
-   });
+   const groupTimes = groups.map(g => g.map(p => p.serviceTime).filter(Boolean));
+   const picked = adoptMovedPlans(groupTimes, groupTimes.map(times =>
+     daySs.filter(p => (p.start ? times.includes(p.start) : groups.length === 1 && daySs.length === 1))), daySs);
+   const units = groups.map((g, i) => ({ cps: g, sps: picked[i] }));
    const claimed = new Set(units.flatMap(u => u.sps));
    const leftover = daySs.filter(p => !claimed.has(p));
    if (leftover.length || !units.length) units.push({ cps: [], sps: leftover });
@@ -271,4 +271,18 @@ async function buildReport(cs, ss, from, to, peopleAnswers = new Map()) {
 }
 
 // Shared with churchsuite-sync.js so the sync matches exactly the way the report does.
-module.exports = { buildReport, csServiceTime, groupServices, timeFromName, SERVICE_GAP_MINUTES, matchSong, likelySamePerson, multisetDiff, ssSongTitle, ssSongVariants, STRUCTURAL };
+// ChurchSuite MOVED a service (e.g. 13 Dec: 10:00 → 9:15, then back to 10:00): no SongStack plan at the new time, but
+// the plan the sync has been keeping in step is still on that date at the old time. Use that plan (the sync then moves
+// its times) instead of creating a second one. Only when unambiguous: exactly ONE service group with no plan, and
+// exactly ONE plan on that date that the sync has looked after before (churchsuite_synced_at set) and that no group
+// claims. Plans made in SongStack only (never synced) are never taken. Shared by the sync and the report.
+// groupTimes[i] = group i's service times; picked[i] = plans group i already controls (by time). Returns picked.
+function adoptMovedPlans(groupTimes, picked, daySs) {
+  const claimed = new Set(picked.flat());
+  const orphans = daySs.filter(p => p.synced && !claimed.has(p));
+  const empty = picked.map((sps, i) => (!sps.length && groupTimes[i].length ? i : -1)).filter(i => i >= 0);
+  if (empty.length === 1 && orphans.length === 1) picked[empty[0]] = [orphans[0]];
+  return picked;
+}
+
+module.exports = { buildReport, adoptMovedPlans, csServiceTime, groupServices, timeFromName, SERVICE_GAP_MINUTES, matchSong, likelySamePerson, multisetDiff, ssSongTitle, ssSongVariants, STRUCTURAL };

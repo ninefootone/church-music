@@ -16,6 +16,7 @@ SELECT json_build_object(
              'start', to_char(p.plan_start_time, 'HH24:MI'),
              'extra', COALESCE((SELECT json_agg(to_char(t, 'HH24:MI')) FROM unnest(p.extra_times) t), '[]'::json),
              'status', p.status,
+             'synced', p.churchsuite_synced_at IS NOT NULL,
              'items', COALESCE((
                SELECT json_agg(json_build_object(
                         'type', pi.type, 'phase', pi.phase, 'title', pi.title,

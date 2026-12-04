@@ -13,7 +13,7 @@ CREATE TEMP TABLE undo_run ON COMMIT DROP AS
 -- 0. Plans the run created, if unedited since. Fingerprint = PLAN_FINGERPRINT_SQL in churchsuite-sync.js.
 DELETE FROM plans p USING undo_run u
  WHERE u.action = 'create_plan' AND p.id = u.plan_id AND u.detail->>'fp' = md5(
-   COALESCE((SELECT string_agg(ROW(id, type, song_id, title, notes, content, key_override, position, custom_arrangement,
+   COALESCE((SELECT string_agg(ROW(id, type, song_id, title, notes, content, key_override, position, custom_structure,
                                    duration_minutes, phase, service_times)::text, '|' ORDER BY position, id)
                FROM plan_items WHERE plan_id = p.id), '') || '#' ||
    COALESCE((SELECT string_agg(ROW(id, name, role, user_id)::text, '|' ORDER BY id::text)
