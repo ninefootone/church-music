@@ -8,7 +8,7 @@ import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 import DOMPurify from 'dompurify'
-import { transposeSteps, paginateChordPro, prepareChordPro, finishChordProHtml } from '@/lib/chordproRender'
+import { transposeSteps, paginateChordPro, prepareChordPro, finishChordProHtml, wrapChordProHeader, chordProMeta } from '@/lib/chordproRender'
 
 if (typeof window !== 'undefined') {
   pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/legacy/build/pdf.worker.min.mjs`
@@ -185,7 +185,7 @@ export function PublicSetViewerPage() {
           }
 
           const formatter = new ChordSheetJS.HtmlDivFormatter()
-          const html = DOMPurify.sanitize(finishChordProHtml(formatter.format(rendered)))
+          const html = DOMPurify.sanitize(wrapChordProHeader(finishChordProHtml(formatter.format(rendered)), chordProMeta(song, 'time')))
           contents.push({ fileIndex: i, html })
         } catch (err) {
           console.error('Failed to load ChordPro file at index', i, ':', err)

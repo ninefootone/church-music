@@ -7,7 +7,7 @@ import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 import DOMPurify from 'dompurify'
-import { transposeSteps, paginateChordPro, prepareChordPro, finishChordProHtml } from '@/lib/chordproRender'
+import { transposeSteps, paginateChordPro, prepareChordPro, finishChordProHtml, wrapChordProHeader, chordProMeta } from '@/lib/chordproRender'
 
 if (typeof window !== 'undefined') {
   pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/legacy/build/pdf.worker.min.mjs`
@@ -208,23 +208,8 @@ export function SetViewerPage() {
           const formatter = new ChordSheetJS.HtmlDivFormatter()
           const rawHtml = finishChordProHtml(formatter.format(rendered))
 
-          // HtmlDivFormatter puts <h1 class="title"> and <h2 class="subtitle"> outside
-          // the .paragraph divs, so the paginator skips them. Extract them and wrap
-          // them in a .paragraph so they flow correctly into page 1.
-          const titleMatch = rawHtml.match(/<h1 class="title">(.*?)<\/h1>/)
-          const subtitleMatch = rawHtml.match(/<h2 class="subtitle">(.*?)<\/h2>/)
-          let titleBlock = ''
-          if (titleMatch || subtitleMatch) {
-            titleBlock = `<div class="paragraph chordpro-title-block">`
-            if (titleMatch) titleBlock += `<div class="chordpro-song-title">${titleMatch[1]}</div>`
-            if (subtitleMatch) titleBlock += `<div class="chordpro-song-subtitle">${subtitleMatch[1]}</div>`
-            titleBlock += `</div>`
-          }
-
-          // Strip the original h1/h2 from the html and prepend our wrapped version
-          const html = DOMPurify.sanitize(titleBlock + rawHtml
-            .replace(/<h1 class="title">[^<]*<\/h1>\s*/g, '')
-            .replace(/<h2 class="subtitle">[^<]*<\/h2>\s*/g, ''))
+          // Title, subtitle and {time} go in one .paragraph at the top so they paginate onto page 1.
+          const html = DOMPurify.sanitize(wrapChordProHeader(rawHtml, chordProMeta(song, 'time')))
 
           contents.push({ fileIndex: i, html, rawSource: text })
         } catch (err) {

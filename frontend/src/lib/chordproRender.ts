@@ -101,6 +101,38 @@ export function finishChordProHtml(html: string): string {
     .replace(new RegExp(HASH_PLACEHOLDER, 'g'), '#')
 }
 
+/** A metadata value from a parsed song ({time: 3/4} → "3/4"), or '' if missing. */
+export function chordProMeta(song: { metadata?: { get(name: string): unknown } }, name: string): string {
+  const v = song.metadata?.get(name)
+  const first = Array.isArray(v) ? v[0] : v
+  return typeof first === 'string' ? first.trim() : ''
+}
+
+const escapeHtml = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/**
+ * HtmlDivFormatter puts the title/subtitle in bare <h1>/<h2> outside the .paragraph divs, so the
+ * paginator skips them. Pull them into one styled .paragraph title block at the top, plus the
+ * time signature from {time: 3/4} (the formatter doesn't show it). Returns unsanitised HTML.
+ */
+export function wrapChordProHeader(rawHtml: string, time = ''): string {
+  const titleMatch = rawHtml.match(/<h1 class="title">(.*?)<\/h1>/)
+  const subtitleMatch = rawHtml.match(/<h2 class="subtitle">(.*?)<\/h2>/)
+  let titleBlock = ''
+  if (titleMatch || subtitleMatch || time) {
+    titleBlock = '<div class="paragraph chordpro-title-block">'
+    if (titleMatch) titleBlock += `<div class="chordpro-song-title">${titleMatch[1]}</div>`
+    if (subtitleMatch) titleBlock += `<div class="chordpro-song-subtitle">${subtitleMatch[1]}</div>`
+    if (time) titleBlock += `<div class="chordpro-song-meta"><span class="chordpro-song-meta-label">Time</span> ${escapeHtml(time)}</div>`
+    titleBlock += '</div>'
+  }
+  const body = rawHtml
+    .replace(/<h1 class="title">.*?<\/h1>\s*/g, '')
+    .replace(/<h2 class="subtitle">.*?<\/h2>\s*/g, '')
+  return titleBlock + body
+}
+
 /**
  * Parse and render ChordPro text. Never throws: a syntax error comes back as
  * { ok: false, line } so callers can show it (the parser fails on half-typed
@@ -129,22 +161,7 @@ export async function renderChordPro(text: string, transposeSemitones = 0): Prom
     return { ok: false, message: (err as Error)?.message || 'Could not display this ChordPro', line: null }
   }
 
-  // HtmlDivFormatter puts the title/subtitle in bare <h1>/<h2>; wrap them in the
-  // styled title block (same treatment as the set viewer).
-  const titleMatch = rawHtml.match(/<h1 class="title">(.*?)<\/h1>/)
-  const subtitleMatch = rawHtml.match(/<h2 class="subtitle">(.*?)<\/h2>/)
-  let titleBlock = ''
-  if (titleMatch || subtitleMatch) {
-    titleBlock = '<div class="paragraph chordpro-title-block">'
-    if (titleMatch) titleBlock += `<div class="chordpro-song-title">${titleMatch[1]}</div>`
-    if (subtitleMatch) titleBlock += `<div class="chordpro-song-subtitle">${subtitleMatch[1]}</div>`
-    titleBlock += '</div>'
-  }
-  const body = rawHtml
-    .replace(/<h1 class="title">.*?<\/h1>\s*/g, '')
-    .replace(/<h2 class="subtitle">.*?<\/h2>\s*/g, '')
-
-  return { ok: true, html: DOMPurify.sanitize(titleBlock + body) }
+  return { ok: true, html: DOMPurify.sanitize(wrapChordProHeader(rawHtml, chordProMeta(song, 'time'))) }
 }
 
 /**
