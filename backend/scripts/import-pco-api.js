@@ -13,7 +13,9 @@
 //                    must be the church's OWN recordings (upload rule) — bought part tracks don't qualify.
 //   --themes=match   (default) attach a CCLI theme only if a tag of that name exists; all | none
 //   --only="Title"   import just one song (testing)
-// Env (.env.import): DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME.
+//   --undo=<log>     remove exactly what one real run created (its log is written to <backup>/import-logs/).
+//                    Only touches the church named in the log; skips songs now used in a plan. Add --dry-run to see first.
+// Env (.env.import): DATABASE_URL (or inline), R2_ENDPOINT (if the backend has one), R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME.
 // Re-runnable: skips a song whose title or CCLI number already exists in the church. Each song (with its
 // arrangements, tags, files and links) is one transaction; R2 uploads are deleted if that song rolls back.
 
@@ -37,9 +39,10 @@ const THEMES = arg('themes') || 'match';
 const ONLY = arg('only');
 const PREVIEW = arg('preview');
 const CHURCH = arg('church');
+const UNDO = home(arg('undo'));
 
 if (!BACKUP || !fs.existsSync(path.join(BACKUP, 'songs.json'))) { console.error('Give --backup=<folder with songs.json, manifest.csv, files/>'); process.exit(1); }
-if (!OFFLINE && !CHURCH) { console.error('Give --church=<slug or uuid> (or --offline).'); process.exit(1); }
+if (!OFFLINE && !CHURCH && !UNDO) { console.error('Give --church=<slug or uuid> (or --offline).'); process.exit(1); }
 if (!['match', 'all', 'none'].includes(THEMES)) { console.error('--themes must be match, all or none'); process.exit(1); }
 
 const records = JSON.parse(fs.readFileSync(path.join(BACKUP, 'songs.json'), 'utf8'));
@@ -95,11 +98,46 @@ const { DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_
 if (!DATABASE_URL) { console.error('DATABASE_URL missing (.env.import or the command line).'); process.exit(1); }
 if (!DRY && (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME)) { console.error('R2_* settings missing in .env.import.'); process.exit(1); }
 const pool = new Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000 });
-const r2 = DRY ? null : new S3Client({ region: 'auto', endpoint: `https://${R2_ACCOUNT_ID}.eu.r2.cloudflarestorage.com`, credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } });
+const r2 = DRY ? null : new S3Client({ region: 'auto', endpoint: process.env.R2_ENDPOINT || `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`, credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } });
 const CONTENT_TYPE = { pdf: 'application/pdf', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', cho: 'text/plain; charset=utf-8' };
 const DOC_MAX = 20 * 1024 * 1024;
 
-(async () => {
+// ── Undo one real run, from its log ───────────────────────────────────────────────────────────────────
+async function undo() {
+  const log = JSON.parse(fs.readFileSync(UNDO, 'utf8'));
+  const db = await pool.connect();
+  try {
+    const { rows: [church] } = await db.query('SELECT id, name, slug FROM churches WHERE id = $1', [log.church_id]);
+    if (!church) throw new Error('The church in that log no longer exists.');
+    console.log(`\nUNDO ${DRY ? '— DRY RUN (writes nothing)' : ''} of the import at ${log.started_at} into "${church.name}" (${church.slug})`);
+    let removed = 0, inPlans = 0, gone = 0; const r2Keys = [];
+    for (const id of log.song_ids) {
+      const { rows: [song] } = await db.query('SELECT id, title FROM songs WHERE id = $1 AND church_id = $2', [id, church.id]);
+      if (!song) { gone++; continue; }
+      const used = (await db.query('SELECT COUNT(DISTINCT plan_id)::int AS n FROM plan_items WHERE song_id = $1', [id])).rows[0].n;
+      if (used) { inPlans++; console.log(`  keep (in ${used} plan(s)): ${song.title}`); continue; }
+      const keys = (await db.query('SELECT r2_key, edited_r2_key FROM song_files WHERE song_id = $1', [id])).rows.flatMap(r => [r.r2_key, r.edited_r2_key]).filter(Boolean);
+      if (!DRY) await db.query('DELETE FROM songs WHERE id = $1 AND church_id = $2', [id, church.id]);
+      r2Keys.push(...keys); removed++;
+    }
+    // Church tags / categories the run created, only if nothing uses them now.
+    let tagsRemoved = 0, catsRemoved = 0;
+    for (const id of log.tag_ids || []) {
+      // Runs after the songs are deleted (their song_tags go with them), so "unused" means unused by anyone else.
+      if (DRY) { tagsRemoved++; continue; }
+      const r = await db.query('DELETE FROM tags WHERE id = $1 AND church_id = $2 AND NOT EXISTS (SELECT 1 FROM song_tags WHERE tag_id = $1)', [id, church.id]);
+      tagsRemoved += r.rowCount;
+    }
+    for (const value of log.category_values || []) {
+      if (!DRY) { const r = await db.query('DELETE FROM categories WHERE church_id = $1 AND value = $2 AND NOT EXISTS (SELECT 1 FROM songs WHERE church_id = $1 AND category = $2)', [church.id, value]); catsRemoved += r.rowCount; } else catsRemoved++;
+    }
+    if (!DRY) for (const Key of r2Keys) await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key })).catch(e => console.warn(`  R2 delete failed ${Key}: ${e.message}`));
+    console.log(`\n${DRY ? 'Would remove' : 'Removed'}: ${removed} songs (${r2Keys.length} stored files), ${DRY ? 'up to ' : ''}${tagsRemoved} church tags, ${DRY ? 'up to ' : ''}${catsRemoved} church categories.`);
+    console.log(`Kept because they're in a plan: ${inPlans}. Already deleted: ${gone}.`);
+  } finally { db.release(); await pool.end(); }
+}
+if (UNDO) { undo().catch(e => { console.error('\nSTOPPED:', e.message); process.exitCode = 1; }); }
+else (async () => {
   const db = await pool.connect();
   try {
     const isUuid = /^[0-9a-f-]{36}$/i.test(CHURCH);
@@ -117,6 +155,10 @@ const DOC_MAX = 20 * 1024 * 1024;
     const catRows = (await db.query('SELECT value, label, church_id FROM categories WHERE church_id IS NULL OR church_id = $1', [church.id])).rows;
     const catValues = new Set(catRows.map(c => c.value));
 
+    const runLog = { church_id: church.id, church_slug: church.slug, started_at: new Date().toISOString(), song_ids: [], tag_ids: [], category_values: [] };
+    const logDir = path.join(BACKUP, 'import-logs');
+    const logFile = path.join(logDir, `pco-import-${church.slug}-${runLog.started_at.replace(/[:.]/g, '-')}.json`);
+    const saveLog = () => { fs.mkdirSync(logDir, { recursive: true }); fs.writeFileSync(logFile, JSON.stringify(runLog, null, 2)); };
     const newTags = new Map(); const newCats = new Map(); const t = { created: 0, skipped: 0, failed: 0, arrangements: 0, files: 0, links: 0, audioSkipped: 0, bytes: 0 };
     const problems = [];
 
@@ -141,14 +183,17 @@ const DOC_MAX = 20 * 1024 * 1024;
       const uploaded = [];
       try {
         await db.query('BEGIN');
+        let createdCategory = null;
         // Church categories/tags (created inside the song's transaction; reused after).
         if (s.category && typeof s.category === 'object' && !catValues.has(s.category.value)) {
           await db.query('INSERT INTO categories (church_id, value, label) VALUES ($1,$2,$3)', [church.id, s.category.value, s.category.label]);
+          createdCategory = s.category.value;
         }
+        const createdTagIds = [];
         const songTagIds = [];
         for (const n of new Set(wantTags.map(x => x.toLowerCase()))) {
           let tag = tagByName.get(n);
-          if (!tag) tag = (await db.query('INSERT INTO tags (church_id, name) VALUES ($1,$2) RETURNING id, name, church_id', [church.id, newTags.get(n) || n])).rows[0];
+          if (!tag) { tag = (await db.query('INSERT INTO tags (church_id, name) VALUES ($1,$2) RETURNING id, name, church_id', [church.id, newTags.get(n) || n])).rows[0]; createdTagIds.push(tag.id); }
           songTagIds.push(tag);
         }
         const m = s.main || {};
@@ -195,6 +240,7 @@ const DOC_MAX = 20 * 1024 * 1024;
           t.links++;
         }
         await db.query('COMMIT');
+        runLog.song_ids.push(song.id); runLog.tag_ids.push(...createdTagIds); if (createdCategory) runLog.category_values.push(createdCategory); saveLog();
         // Remember what now exists so later songs reuse it.
         if (s.category && typeof s.category === 'object') catValues.add(s.category.value);
         for (const tag of songTagIds) tagByName.set(tag.name.toLowerCase(), tag);
@@ -214,6 +260,7 @@ const DOC_MAX = 20 * 1024 * 1024;
     console.log(`New church categories: ${[...newCats.values()].join(', ') || 'none'}`);
     console.log(`New church tags (${newTags.size}): ${[...newTags.values()].join(', ') || 'none'}`);
     if (problems.length) console.log('\nProblems:\n  ' + problems.join('\n  '));
+    if (!DRY && runLog.song_ids.length) console.log(`\nUndo log: ${logFile}\nTo undo this run: node scripts/import-pco-api.js --backup=${BACKUP} --undo='${logFile}' --dry-run   (then without --dry-run)`);
   } catch (e) {
     console.error('\nSTOPPED:', e.message); process.exitCode = 1;
   } finally {
