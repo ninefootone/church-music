@@ -499,9 +499,13 @@ export default function SettingsPage() {
         <div className="settings-card">
           <h2 className="settings-section-heading settings-section-heading--tight">Billing</h2>
           <p className="settings-section-desc">Manage your SongStack subscription.</p>
-          {isOnFreePlan(church) ? (
+          {isOnFreePlan(church) || (church?.free_access && !['active', 'trialing', 'past_due'].includes(String(church?.subscription_status))) ? (
             <div>
-              <p className="settings-body-text settings-body-text--spaced">You're on the <strong>free plan</strong> — limited to 5 songs and 1 plan.</p>
+              {church?.free_access ? (
+                <p className="settings-body-text settings-body-text--spaced">You have <strong>free access</strong> to SongStack. Subscribe whenever you're ready. Your songs and plans stay exactly as they are.</p>
+              ) : (
+                <p className="settings-body-text settings-body-text--spaced">You're on the <strong>free plan</strong> — limited to 5 songs and 1 plan.</p>
+              )}
               <div className="btn-group">
                 <button onClick={() => handleUpgrade(process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY!)} className="btn btn-ghost">£10 / month</button>
                 <button onClick={() => handleUpgrade(process.env.NEXT_PUBLIC_STRIPE_PRICE_ANNUAL!)} className="btn btn-primary">£100 / year</button>

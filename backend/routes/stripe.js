@@ -23,7 +23,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
   try {
     switch (event.type) {
       case 'checkout.session.completed': {
-        // Payment confirmed — activate subscription
+        // Payment confirmed — activate subscription. Also clears free_access: a church that was given
+        // free access and then pays should drop back to the free plan if it later cancels.
         const customerId = data.customer;
         const subscriptionId = data.subscription?.id || data.subscription;
         if (!subscriptionId) {
@@ -37,7 +38,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
             stripe_subscription_id = $2,
             subscription_status = 'active',
             subscription_price_id = $3,
-            subscription_current_period_end = to_timestamp($4)
+            subscription_current_period_end = to_timestamp($4),
+            free_access = FALSE
           WHERE id = $5`,
           [
             customerId,
