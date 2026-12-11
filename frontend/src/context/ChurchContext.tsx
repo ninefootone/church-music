@@ -16,6 +16,7 @@ interface Church {
   role: 'admin' | 'member' | 'guest'
   subscription_status: 'free' | 'active' | 'trialing' | 'past_due' | 'canceled' | null
   free_access: boolean | null
+  complimentary?: boolean | null
   can_manage_songs: boolean
   can_add_plans: boolean
   can_manage_playlists: boolean

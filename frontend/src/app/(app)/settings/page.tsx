@@ -499,7 +499,9 @@ export default function SettingsPage() {
         <div className="settings-card">
           <h2 className="settings-section-heading settings-section-heading--tight">Billing</h2>
           <p className="settings-section-desc">Manage your SongStack subscription.</p>
-          {isOnFreePlan(church) || (church?.free_access && !['active', 'trialing', 'past_due'].includes(String(church?.subscription_status))) ? (
+          {church?.free_access && church?.complimentary ? (
+            <p className="settings-body-text settings-body-text--spaced">Your church has <strong>complimentary access</strong> to SongStack. There&apos;s nothing to pay.</p>
+          ) : isOnFreePlan(church) || (church?.free_access && !['active', 'trialing', 'past_due'].includes(String(church?.subscription_status))) ? (
             <div>
               {church?.free_access ? (
                 <p className="settings-body-text settings-body-text--spaced">You have <strong>free access</strong> to SongStack. Subscribe whenever you're ready. Your songs and plans stay exactly as they are.</p>

@@ -11,6 +11,8 @@
 // Options:
 //   --with-audio     also import MP3/WAV/M4A files as rehearsal recordings. OFF by default: SongStack recordings
 //                    must be the church's OWN recordings (upload rule) — bought part tracks don't qualify.
+//   --audio-only     add ONLY the audio files to songs an earlier run already imported (matched by title, arrangement
+//                    by name); skips a recording whose label is already on the song. Logged for --undo like a full run.
 //   --themes=match   (default) attach a CCLI theme only if a tag of that name exists; all | none
 //   --only="Title"   import just one song (testing)
 //   --undo=<log>     remove exactly what one real run created (its log is written to <backup>/import-logs/).
@@ -34,7 +36,8 @@ const home = p => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) 
 const BACKUP = home(arg('backup'));
 const OFFLINE = flag('offline');
 const DRY = flag('dry-run');
-const WITH_AUDIO = flag('with-audio');
+const AUDIO_ONLY = flag('audio-only');
+const WITH_AUDIO = flag('with-audio') || AUDIO_ONLY;
 const THEMES = arg('themes') || 'match';
 const ONLY = arg('only');
 const PREVIEW = arg('preview');
@@ -120,6 +123,15 @@ async function undo() {
       if (!DRY) await db.query('DELETE FROM songs WHERE id = $1 AND church_id = $2', [id, church.id]);
       r2Keys.push(...keys); removed++;
     }
+    // Recordings an --audio-only run added (their songs stay).
+    let filesRemoved = 0;
+    for (const id of log.file_ids || []) {
+      const { rows: [f] } = await db.query('SELECT sf.r2_key FROM song_files sf JOIN songs s ON s.id = sf.song_id WHERE sf.id = $1 AND s.church_id = $2', [id, church.id]);
+      if (!f) continue;
+      if (!DRY) await db.query('DELETE FROM song_files WHERE id = $1', [id]);
+      r2Keys.push(f.r2_key); filesRemoved++;
+    }
+    if (filesRemoved) console.log(`${DRY ? 'Would remove' : 'Removed'} ${filesRemoved} recordings.`);
     // Church tags / categories the run created, only if nothing uses them now.
     let tagsRemoved = 0, catsRemoved = 0;
     for (const id of log.tag_ids || []) {
@@ -155,7 +167,7 @@ else (async () => {
     const catRows = (await db.query('SELECT value, label, church_id FROM categories WHERE church_id IS NULL OR church_id = $1', [church.id])).rows;
     const catValues = new Set(catRows.map(c => c.value));
 
-    const runLog = { church_id: church.id, church_slug: church.slug, started_at: new Date().toISOString(), song_ids: [], tag_ids: [], category_values: [] };
+    const runLog = { church_id: church.id, church_slug: church.slug, started_at: new Date().toISOString(), song_ids: [], tag_ids: [], category_values: [], file_ids: [] };
     const logDir = path.join(BACKUP, 'import-logs');
     const logFile = path.join(logDir, `pco-import-${church.slug}-${runLog.started_at.replace(/[:.]/g, '-')}.json`);
     const saveLog = () => { fs.mkdirSync(logDir, { recursive: true }); fs.writeFileSync(logFile, JSON.stringify(runLog, null, 2)); };
@@ -163,6 +175,34 @@ else (async () => {
     const problems = [];
 
     for (const s of songs) {
+      if (AUDIO_ONLY) {
+        const audio = s.files.filter(f => f.kind === 'audio');
+        if (!audio.length) continue;
+        const { rows: [song] } = await db.query('SELECT id FROM songs WHERE church_id = $1 AND LOWER(title) = LOWER($2)', [church.id, s.title]);
+        if (!song) { problems.push(`${s.title}: not in the church yet — run the full import first`); continue; }
+        const arrRows = (await db.query('SELECT id, LOWER(name) AS name FROM song_arrangements WHERE song_id = $1', [song.id])).rows;
+        const arrIdFor = i => { const a = [s.main, ...s.others][i]; if (!a || a === s.main) return null; const r = arrRows.find(x => x.name === a.name.toLowerCase()); return r ? r.id : null; };
+        const have = new Set((await db.query("SELECT LOWER(label) || '|' || COALESCE(arrangement_id::text, '') AS l FROM song_files WHERE song_id = $1 AND file_type = 'audio'", [song.id])).rows.map(r => r.l));
+        for (const f of audio) {
+          const sig = `${f.label.toLowerCase()}|${arrIdFor(f.arrangementIndex) || ''}`;
+          if (have.has(sig)) { t.skipped++; continue; }
+          have.add(sig);
+          if (DRY) { t.files++; t.bytes += f.size || 0; continue; }
+          const buf = fs.readFileSync(path.join(BACKUP, f.relPath));
+          const key = `churches/${church.id}/songs/${song.id}/${uuidv4()}.${f.ext}`;
+          await r2.send(new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key, Body: buf, ContentType: CONTENT_TYPE[f.ext] || 'application/octet-stream' }));
+          try {
+            const { rows: [row] } = await db.query('INSERT INTO song_files (song_id, file_type, label, key_of, r2_key, file_size, uploaded_by, arrangement_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
+              [song.id, 'audio', f.label, f.keyOf || null, key, buf.length, admin.user_id, arrIdFor(f.arrangementIndex)]);
+            runLog.file_ids.push(row.id); saveLog(); t.files++; t.bytes += buf.length;
+            console.log(`  ♪ ${s.title} — ${f.label}`);
+          } catch (e) {
+            await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key })).catch(() => {});
+            t.failed++; problems.push(`${s.title} / ${f.filename}: FAILED — ${e.message}`);
+          }
+        }
+        continue;
+      }
       const dup = haveTitle.has(s.title.toLowerCase()) || (s.ccli && haveCcli.has(s.ccli));
       if (dup) { t.skipped++; console.log(`  skip (already there): ${s.title}`); continue; }
 
@@ -255,12 +295,13 @@ else (async () => {
     }
 
     console.log('\n──────── Summary ────────');
+    if (AUDIO_ONLY) console.log(`${DRY ? 'Would add' : 'Added'}: ${t.files} recordings (${(t.bytes / 1048576).toFixed(0)} MB). Already there: ${t.skipped}. Failed: ${t.failed}.`);
     console.log(`${DRY ? 'Would create' : 'Created'}: ${t.created} songs, ${t.arrangements} extra arrangements, ${t.files} files${DRY ? '' : ` (${(t.bytes / 1048576).toFixed(0)} MB)`}, ${t.links} links.`);
     console.log(`Skipped (already in the church): ${t.skipped}. Failed: ${t.failed}. Audio not imported: ${t.audioSkipped}${WITH_AUDIO ? '' : ' (add --with-audio once the church confirms they are their own recordings)'}.`);
     console.log(`New church categories: ${[...newCats.values()].join(', ') || 'none'}`);
     console.log(`New church tags (${newTags.size}): ${[...newTags.values()].join(', ') || 'none'}`);
     if (problems.length) console.log('\nProblems:\n  ' + problems.join('\n  '));
-    if (!DRY && runLog.song_ids.length) console.log(`\nUndo log: ${logFile}\nTo undo this run: node scripts/import-pco-api.js --backup=${BACKUP} --undo='${logFile}' --dry-run   (then without --dry-run)`);
+    if (!DRY && (runLog.song_ids.length || runLog.file_ids.length)) console.log(`\nUndo log: ${logFile}\nTo undo this run: node scripts/import-pco-api.js --backup=${BACKUP} --undo='${logFile}' --dry-run   (then without --dry-run)`);
   } catch (e) {
     console.error('\nSTOPPED:', e.message); process.exitCode = 1;
   } finally {
