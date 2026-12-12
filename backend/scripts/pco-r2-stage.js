@@ -4,6 +4,7 @@
 //
 // On the Mac (R2 keys from backend/.env.import):
 //   node scripts/pco-r2-stage.js stage   --backup=~/opc-pco-export --prefix=imports/opc
+//   node scripts/pco-r2-stage.js stage   --file=~/Downloads/pco-song-usage.csv --prefix=imports/opc   (one extra file, e.g. the usage CSV for import-pco-history.js)
 // Inside Railway (`railway ssh` into the backend service — its own R2 + DATABASE_URL variables are used):
 //   node scripts/pco-r2-stage.js fetch   --prefix=imports/opc --to=/tmp/opc
 //   node scripts/import-pco-api.js --backup=/tmp/opc --church=<slug> --dry-run      (then without --dry-run)
@@ -49,7 +50,12 @@ async function upload(local, rel) {
 }
 
 (async () => {
-  if (cmd === 'stage') {
+  if (cmd === 'stage' && arg('file')) {
+    const file = home(arg('file'));
+    if (!fs.existsSync(file)) throw new Error(`No file ${file}`);
+    await upload(file, path.basename(file));
+    console.log(`Staged ${path.basename(file)} under ${PREFIX}/`);
+  } else if (cmd === 'stage') {
     const backup = home(arg('backup'));
     if (!backup || !fs.existsSync(path.join(backup, 'songs.json'))) throw new Error('Give --backup=<folder with songs.json>');
     // Only what the importer reads: songs.json, manifest.csv, files/ (not the zip, preview or logs).
