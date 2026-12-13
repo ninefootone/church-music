@@ -1737,6 +1737,16 @@ body.set-viewer-active { overflow: hidden; }
     color: var(--color-brand-600);
   }
 
+  /* ── Stats date range ── */
+  .stats-range { display: flex; flex-direction: column; gap: var(--space-sm); }
+  .stats-range .stats-filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .stats-range-dates { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+  .stats-range-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 150px; max-width: 220px; }
+  .stats-range-error { font-size: var(--text-sm); color: var(--color-danger); }
+  .stats-range-sub { color: var(--color-text-muted); margin-top: 2px; }
+  .stats-missing-ccli ul { margin: var(--space-xs) 0 0; padding-left: 20px; }
+  .stats-missing-ccli li { font-size: var(--text-sm); padding: 2px 0; }
+
   /* ── Copyright notice ── */
   .copyright-notice {
     display: flex;
