@@ -141,7 +141,7 @@ async function run() {
   // Plain-English summary first, then a dividing line, then the detailed report for checking (Jon, 2026-12-01).
   const html =
     summaryHtml({ sync, apply: APPLY, changed: changedDates(changed), openQuestions, first,
-      frontendUrl: process.env.FRONTEND_URL || 'https://songstack.church' }) +
+      frontendUrl: process.env.FRONTEND_URL || 'https://app.songstack.church' }) +
     DIVIDER +
     `<h3 style="font-family:sans-serif">${APPLY ? 'Sync log' : 'What the sync would do'}</h3>` + pre(syncText) +
     `<h3 style="font-family:sans-serif">Counts</h3>` + pre(summary) + changedHtml +

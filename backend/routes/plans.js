@@ -1238,7 +1238,7 @@ router.post('/:id/email', requireAuth, requireMembership, async function(req, re
     const planTitle = plan.title ? ` — ${escapeHtml(plan.title)}` : ''
     const planTimeText = planTimeLabel(plan)
     const planTime = planTimeText ? `<p style="margin:4px 0 0;color:rgba(255,255,255,0.75);font-size:14px;">${escapeHtml(planTimeText)}</p>` : ''
-    const publicUrl = `${process.env.FRONTEND_URL || 'https://songstack.church'}/s/${plan.public_token}`
+    const publicUrl = `${process.env.FRONTEND_URL || 'https://app.songstack.church'}/s/${plan.public_token}`
 
     const htmlContent = `
 <!DOCTYPE html>
