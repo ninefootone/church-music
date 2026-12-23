@@ -91,6 +91,22 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
     if (p !== null) playTone(p, 0.35)
   }
 
+  /** A key (or Rest) when one note is picked changes that note; otherwise it adds a new note after the selection. */
+  const tapPitch = (p: number | null) => {
+    if (!(picked && sel && sel[0] === sel[1])) return addNote(p)
+    const i = sel[0]
+    change(m => {
+      const n = m.notes[i]
+      if (p === null) { n.r = 1; delete n.p; delete n.t }
+      else { delete n.r; n.p = p }
+      // A tie only joins notes of the same pitch.
+      if (n.t && m.notes[i + 1]?.p !== n.p) delete n.t
+      if (m.notes[i - 1]?.t && m.notes[i - 1].p !== n.p) delete m.notes[i - 1].t
+      return m
+    })
+    if (p !== null) playTone(p, 0.35)
+  }
+
   const setLength = (u: number) => {
     setCur(u)
     if (sel && picked) change(m => { for (let i = sel[0]; i <= sel[1]; i++) m.notes[i].d = len(u, dotted); return m })
@@ -244,7 +260,7 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
         if (p < LOWEST || p > HIGHEST) continue
         if (best === null || Math.abs(p - ref) < Math.abs(best - ref)) best = p
       }
-      if (best !== null) addNote(best)
+      if (best !== null) tapPitch(best)
       return
     }
     const l = LENGTHS.find(x => x.k === k)
@@ -264,7 +280,8 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
     if (k === 't') return tie()
     if (k === 's') return slur()
     if (k === 'y') return triplet()
-    if (k === 'r') { e.preventDefault(); return addNote(null) }
+    if (k === 'r') { e.preventDefault(); return tapPitch(null) }
+    if (k === 'enter' && picked && sel) { e.preventDefault(); return setPicked(false) }
     if (k === '.') return toggleDotted()
     if (k === ' ' && target.tagName !== 'BUTTON') { e.preventDefault(); return play() }
     if (k === 'escape') { e.preventDefault(); if (sel) setSel(null); else onClose() }
@@ -290,7 +307,8 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
       if (!n) return { warn: false, text: '' }
       if (sel[0] !== sel[1]) return { warn: false, text: `Selected ${sel[1] - sel[0] + 1} notes` }
       const inTrip = sel[0] in triplets(notes.map(x => ({ ...x })))
-      return { warn: false, text: `Selected: ${n.r ? 'rest' : noteName(n.p!, model.key)}${n.t ? ' (tied to next)' : ''}${inTrip ? ' · in a triplet' : ''}${n.c ? ` · chord ${n.c}` : ''}` }
+      const what = `Selected: ${n.r ? 'rest' : noteName(n.p!, model.key)}${n.t ? ' (tied to next)' : ''}${inTrip ? ' · in a triplet' : ''}${n.c ? ` · chord ${n.c}` : ''}`
+      return { warn: false, text: picked ? `${what}. Tap a key to change it, or press Add after to add new notes after it.` : `${what}. Tap a key to add the next note.` }
     }
     if (!notes.length) return { warn: false, text: 'Tap a key on the keyboard to add the first note.' }
     return { warn: false, text: 'Click a note on the stave to change it.' }
@@ -347,7 +365,7 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
             </div>
             <div className="hook-tool-group">
               <button type="button" className={`hook-btn${dotted ? ' is-on' : ''}`} aria-pressed={dotted} title="Dotted (.)" onClick={toggleDotted}>Dotted</button>
-              <button type="button" className="hook-btn" title="Add a rest (R)" onClick={() => addNote(null)}>Rest</button>
+              <button type="button" className="hook-btn" title="Add a rest, or turn the selected note into a rest (R)" onClick={() => tapPitch(null)}>Rest</button>
             </div>
             <div className="hook-tool-group">
               <button type="button" className="hook-btn" disabled={!sel} title="Tie to the next note of the same pitch (T)" onClick={tie}>Tie</button>
@@ -359,6 +377,10 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
               <button type="button" className="hook-btn" disabled={!sel} aria-label="Down a semitone" title="Down a semitone (↓)" onClick={() => move(-1)}><ChevronDown size={18} /></button>
               <button type="button" className="hook-btn" disabled={!sel} title="Delete selected (Backspace)" onClick={remove}>Delete</button>
               <button type="button" className="hook-btn" disabled={!undo.length} title="Undo (Ctrl/⌘ Z)" onClick={doUndo}><Undo2 size={16} /> Undo</button>
+            </div>
+            <div className="hook-tool-group">
+              <button type="button" className="hook-btn" disabled={!(picked && sel)} title="Add new notes after the selected one (Return)"
+                onClick={() => { setPicked(false); setMessage(null) }}>Add after</button>
             </div>
           </div>
 
@@ -384,7 +406,7 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
                     className={`hook-key ${black ? 'hook-key--black' : 'hook-key--white'}${p === 60 ? ' hook-key--middle' : ''}`}
                     style={{ left: `${black ? (wi + 1) * w - w * 0.32 : wi * w}%`, width: `${black ? w * 0.64 : w}%` }}
                     aria-label={`Add ${name.replace('#', ' sharp')}${Math.floor(p / 12) - 1}`}
-                    onClick={() => addNote(p)}>
+                    onClick={() => tapPitch(p)}>
                     {!black && (name + (p % 12 === 0 ? Math.floor(p / 12) - 1 : ''))}
                   </button>
                 )
@@ -392,9 +414,9 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
             </div>
           </div>
           <p className="text-muted text-sm">
-            Tap a key to add a note after the selected one, using the chosen length. To change a note you&apos;ve
-            added, click it on the stave first. Shortcuts: A–G add notes, 1–5 lengths, ↑↓ move a note, ←→ move along,
-            T tie, S slur, Y triplet, R rest, Space play.
+            Tap a key to add a note, using the chosen length. To change a note, click it on the stave, then tap a key
+            or a length. Press Add after to go back to adding notes from there. Shortcuts: A–G notes, 1–5 lengths, ↑↓
+            move a note, ←→ move along, Return add after, T tie, S slur, Y triplet, R rest, Space play.
           </p>
 
           {error && <p className="input-error">{error}</p>}
