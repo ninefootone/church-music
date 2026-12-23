@@ -64,10 +64,17 @@ export interface SongArrangement {
   suggested_structure: string | null
   /** Alternate lyrics (other verses of the same song). NULL = same as the song's. */
   lyrics?: string | null
-  /** Intro hook as ABC text (lib/introHook.ts). NULL = none. */
-  hook_abc?: string | null
   position: number
   plan_count?: number
+}
+
+/** A short notated riff on an arrangement, saved as ABC text (lib/introHook.ts). */
+export interface SongHook {
+  id: string
+  arrangement_id: string | null
+  name: string
+  abc: string
+  position: number
 }
 
 export interface Song {
@@ -118,8 +125,8 @@ export interface Song {
   arrangements?: SongArrangement[]
   arrangement_count?: number
   main_arrangement_name?: string | null
-  /** The main arrangement's intro hook as ABC text (lib/introHook.ts). */
-  hook_abc?: string | null
+  /** Hooks (Intro, Link, Outro…) of every arrangement; arrangement_id NULL = the main one. See lib/introHook.ts. */
+  hooks?: SongHook[]
   usage?: {
     times_sung: number
     times_planned: number

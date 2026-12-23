@@ -352,6 +352,9 @@ router.get('/:id', requireAuth, requireMemberOrGuest, async function(req, res, n
       return res.status(404).json({ error: 'Plan not found' });
     }
 
+    // Hooks (Intro, Link, Outro…) for the chosen arrangement. The app asks for ?hooks=1 to get each one's picture too
+    // (it can't draw the notation itself). See routes/songs.js.
+    const hookPng = req.query.hooks === '1' ? ", 'png', h.png" : '';
     const items = await pool.query(
       `SELECT si.id, si.type, si.phase, si.title, si.notes, si.content, si.key_override, si.position, si.service_times,
         si.custom_structure, si.duration_minutes,
@@ -363,7 +366,8 @@ router.get('/:id', requireAuth, requireMemberOrGuest, async function(req, res, n
         s.ccli_number AS song_ccli_number,
         CASE WHEN sa.id IS NOT NULL THEN sa.suggested_structure ELSE s.suggested_structure END AS song_suggested_structure,
         COALESCE(sa.lyrics, s.lyrics) AS song_lyrics, -- arrangement's alternate lyrics, if any
-        CASE WHEN sa.id IS NOT NULL THEN sa.hook_abc ELSE s.hook_abc END AS song_hook_abc, -- intro hook (no fallback to main)
+        COALESCE((SELECT JSON_AGG(jsonb_build_object('id', h.id, 'name', h.name, 'abc', h.abc${hookPng}) ORDER BY h.position, h.created_at)
+                  FROM song_hooks h WHERE h.song_id = s.id AND h.arrangement_id IS NOT DISTINCT FROM sa.id), '[]') AS song_hooks, -- no fallback to main
         s.default_duration AS song_default_duration,
         COALESCE(sa.tempo, s.tempo) AS song_tempo,
         COALESCE(sa.time_signature, s.time_signature) AS song_time_signature,

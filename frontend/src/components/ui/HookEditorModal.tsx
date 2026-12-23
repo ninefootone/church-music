@@ -1,15 +1,16 @@
 'use client'
 
-// Write or edit an arrangement's intro hook: tap piano keys and note lengths, the stave draws itself.
-// Saved as ABC text on the arrangement (main arrangement = the song row). See lib/introHook.ts and the
-// project doc intro-hooks.md.
+// Write or edit one of an arrangement's hooks (Intro, Link, Outro…): tap piano keys and note lengths, the stave draws
+// itself. Saved as ABC text in song_hooks, with a picture for the app. See lib/introHook.ts and the project doc
+// intro-hooks.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { X, Play, Square, Undo2, ChevronUp, ChevronDown } from 'lucide-react'
 import api from '@/lib/api'
+import type { SongHook } from '@/types'
 import { KEYS } from '@/lib/keys'
-import { HookStave } from '@/components/ui/HookStave'
+import { HookStave, hookPicture } from '@/components/ui/HookStave'
 import {
-  HookModel, HookNote, HookMeter, HOOK_METERS, HOOK_BAR_CHOICES, PLAIN_LENGTHS, LOWEST, HIGHEST,
+  HookModel, HookNote, HookMeter, HOOK_METERS, HOOK_BAR_CHOICES, HOOK_NAMES, PLAIN_LENGTHS, LOWEST, HIGHEST,
   buildHook, readHook, newHook, noteName, keySignature, triplets, playHook, playTone, barLength, hookKey,
 } from '@/lib/introHook'
 
@@ -18,10 +19,13 @@ interface HookEditorModalProps {
   /** null = the song's main arrangement */
   arrangementId: string | null
   arrangementName: string
-  initialAbc: string | null
+  /** Omit to add a new hook. */
+  hook?: SongHook
+  /** Names already used on this arrangement (to suggest the next one). */
+  usedNames: string[]
   defaults: { key: string | null; timeSignature: string | null; tempo: number | null }
   onClose: () => void
-  onSaved: (abc: string | null) => void
+  onSaved: () => void
 }
 
 const LENGTHS = [
@@ -49,9 +53,11 @@ function LengthIcon({ u }: { u: number }) {
   )
 }
 
-export function HookEditorModal({ songId, arrangementId, arrangementName, initialAbc, defaults, onClose, onSaved }: HookEditorModalProps) {
+export function HookEditorModal({ songId, arrangementId, arrangementName, hook, usedNames, defaults, onClose, onSaved }: HookEditorModalProps) {
   const [model, setModel] = useState<HookModel>(() =>
-    readHook(initialAbc) ?? newHook(defaults.key, defaults.timeSignature, defaults.tempo))
+    readHook(hook?.abc) ?? newHook(defaults.key, defaults.timeSignature, defaults.tempo))
+  const [name, setName] = useState(() => hook?.name
+    ?? HOOK_NAMES.find(n => !usedNames.some(u => u.toLowerCase() === n.toLowerCase())) ?? '')
   const [sel, setSel] = useState<[number, number] | null>(null)
   const anchor = useRef<number | null>(null)
   // Length buttons change the selected notes only when the user picked them (clicked or arrowed to them);
@@ -287,13 +293,30 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
     if (k === 'escape') { e.preventDefault(); if (sel) setSel(null); else onClose() }
   }
 
-  const save = async (abc: string | null) => {
+  const save = async () => {
+    if (!name.trim()) { setError('Give the hook a name, e.g. Intro.'); return }
     setSaving(true); setError(null)
     try {
-      await api.put(`/api/songs/${songId}/hook`, { arrangement_id: arrangementId, hook_abc: abc })
-      onSaved(abc)
+      // A picture of the stave goes with it, for the iPad/Mac/iPhone app. Saving still works without one.
+      const png = await hookPicture(built.abc, model.bars).catch(() => null)
+      const body = { arrangement_id: arrangementId, name: name.trim(), abc: built.abc, png }
+      if (hook) await api.put(`/api/songs/${songId}/hooks/${hook.id}`, body)
+      else await api.post(`/api/songs/${songId}/hooks`, body)
+      onSaved()
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to save the hook')
+      setSaving(false)
+    }
+  }
+
+  const removeHook = async () => {
+    if (!hook) return
+    setSaving(true); setError(null)
+    try {
+      await api.delete(`/api/songs/${songId}/hooks/${hook.id}`)
+      onSaved()
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to remove the hook')
       setSaving(false)
     }
   }
@@ -324,11 +347,16 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
       <div onClick={onClose} className="modal-backdrop" />
       <div className="modal-panel modal-panel--wide hook-editor" onKeyDown={onKeyDown}>
         <div className="modal-header">
-          <h2 className="modal-title">Intro hook — {arrangementName}</h2>
+          <h2 className="modal-title">{hook ? 'Edit hook' : 'Add hook'} — {arrangementName}</h2>
           <button onClick={onClose} className="modal-close" aria-label="Close"><X size={20} /></button>
         </div>
         <div className="modal-form">
           <div className="hook-settings">
+            <label className="hook-field hook-field--name"><span className="label">Name</span>
+              <input className="input" type="text" list="hook-names" value={name} maxLength={40} placeholder="e.g. Intro"
+                onChange={e => setName(e.target.value)} autoComplete="off" />
+              <datalist id="hook-names">{HOOK_NAMES.map(n => <option key={n} value={n} />)}</datalist>
+            </label>
             <label className="hook-field"><span className="label">Key</span>
               <select className="input" value={model.key} onChange={e => change(m => ({ ...m, key: e.target.value }))}>
                 {keyOptions.map(k => <option key={k} value={k}>{k}</option>)}
@@ -422,10 +450,10 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
           {error && <p className="input-error">{error}</p>}
 
           <div className="modal-footer modal-footer--bordered hook-footer">
-            {initialAbc && (confirmRemove ? (
+            {hook && (confirmRemove ? (
               <span className="hook-remove-confirm">
                 Remove this hook?
-                <button type="button" className="btn btn-danger btn-xs" disabled={saving} onClick={() => save(null)}>Remove</button>
+                <button type="button" className="btn btn-danger btn-xs" disabled={saving} onClick={removeHook}>Remove</button>
                 <button type="button" className="btn btn-secondary btn-xs" onClick={() => setConfirmRemove(false)}>Keep</button>
               </span>
             ) : (
@@ -434,7 +462,7 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, initia
             <span className="hook-footer-spacer" />
             <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
             <button type="button" className="btn btn-primary" disabled={saving || !notes.length || built.over || built.crossesBar}
-              onClick={() => save(built.abc)}>
+              onClick={save}>
               {saving ? 'Saving…' : 'Save hook'}
             </button>
           </div>

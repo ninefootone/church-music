@@ -281,10 +281,15 @@ function SongItem({ item, index, planId, canAnnotate, showTimings, showDurations
               </div>
             </div>
           )}
-          {item.song_hook_abc && (
+          {Array.isArray(item.song_hooks) && item.song_hooks.length > 0 && (
             <div className="song-section" onClick={e => e.stopPropagation()}>
-              <p className="sub-section-label">Intro hook</p>
-              <HookDisplay abc={item.song_hook_abc} displayKey={item.key_override || item.song_default_key} />
+              <p className="sub-section-label">Hooks</p>
+              {item.song_hooks.map((h: { id: string; name: string; abc: string }) => (
+                <div key={h.id} className="hook-item">
+                  <span className="hook-name">{h.name}</span>
+                  <HookDisplay abc={h.abc} displayKey={item.key_override || item.song_default_key} />
+                </div>
+              ))}
             </div>
           )}
           {editingStructure ? (

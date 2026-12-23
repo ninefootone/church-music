@@ -3083,6 +3083,9 @@ select.input {
 .hook-display .hook-stave  { width: 100%; }
 .hook-play                 { display: inline-flex; align-items: center; gap: 6px; }
 .hook-section-head         { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.hook-item                 { display: flex; flex-direction: column; gap: 4px; margin-top: var(--space-sm); }
+.hook-name                 { font-weight: 600; font-size: var(--text-sm); color: var(--color-text-primary); }
+.hook-settings .hook-field--name { width: 170px; }
 .modal-header--tight       { margin-bottom: var(--space-sm); }
 .modal-subtitle            { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-lg); }
 .empty-icon                { color: var(--color-text-muted); margin: 0 auto 12px; display: block; }

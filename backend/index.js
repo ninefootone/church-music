@@ -40,6 +40,8 @@ app.use('/api/stripe', stripeRoutes);
 app.use('/api/annotations', express.json({ limit: '2mb' }), annotationRoutes);
 // Personal markings sync (the first upload from a device sends lots of strokes at once) — same larger parser.
 app.use('/api/personal-annotations', express.json({ limit: '2mb' }), personalAnnotationRoutes);
+// Hooks carry a small PNG of the stave for the iPad app (see routes/songs.js) — over the 100kb default.
+app.use('/api/songs/:id/hooks', express.json({ limit: '1mb' }));
 app.use(express.json());
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));

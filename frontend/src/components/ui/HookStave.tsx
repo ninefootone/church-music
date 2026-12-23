@@ -9,6 +9,47 @@ type Abcjs = typeof import('abcjs')
 let abcjsPromise: Promise<Abcjs> | null = null
 const loadAbcjs = () => (abcjsPromise ??= import('abcjs').then(m => ((m as unknown as { default?: Abcjs }).default ?? m)))
 
+/** A PNG (data URL) of the hook, black on white, for the iPad/Mac/iPhone app — it can't draw ABC itself.
+ *  Drawn in the hook's own key. Returns null if the browser can't make one. */
+export async function hookPicture(abc: string, bars: number): Promise<string | null> {
+  const abcjs = await loadAbcjs()
+  const width = Math.min(1100, 160 + bars * 190)
+  const host = document.createElement('div')
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width + 40}px;background:#fff`
+  document.body.appendChild(host)
+  try {
+    abcjs.renderAbc(host, abcForDisplay(abc), {
+      staffwidth: width, paddingtop: 8, paddingbottom: 8, paddingleft: 8, paddingright: 8, foregroundColor: '#000000',
+    })
+    const svg = host.querySelector('svg')
+    if (!svg) return null
+    const box = svg.getBoundingClientRect()
+    const w = Math.ceil(box.width), h = Math.ceil(box.height)
+    if (!w || !h) return null
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    svg.setAttribute('width', String(w))
+    svg.setAttribute('height', String(h))
+    const xml = new XMLSerializer().serializeToString(svg)
+    const img = new Image()
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml)
+    await img.decode()
+    const scale = 2
+    const canvas = document.createElement('canvas')
+    canvas.width = w * scale
+    canvas.height = h * scale
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png')
+  } catch {
+    return null
+  } finally {
+    host.remove()
+  }
+}
+
 interface HookStaveProps {
   abc: string
   /** Semitones to redraw the hook in another key (the plan's key). */

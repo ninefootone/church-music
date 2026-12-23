@@ -612,6 +612,12 @@ router.get('/:id', requireAuth, requireMembership, async (req, res, next) => {
       [req.params.id]
     );
 
+    // Hooks (short notated riffs: intro, link, outro…) — without their pictures, which only the app needs.
+    const hooks = await pool.query(
+      'SELECT id, arrangement_id, name, abc, position FROM song_hooks WHERE song_id = $1 ORDER BY position, created_at',
+      [req.params.id]
+    );
+
     // Usage stats
     const usage = await pool.query(
       `SELECT
@@ -641,6 +647,7 @@ router.get('/:id', requireAuth, requireMembership, async (req, res, next) => {
       recordings: recordings,
       videos: videos.rows,
       arrangements: arrangements.rows,
+      hooks: hooks.rows,
       usage: usage.rows[0],
       recent_plans: recentPlans.rows,
     });
@@ -1120,29 +1127,79 @@ router.delete('/:id/arrangements/:arrangementId', requireAuth, requirePermission
 });
 
 
-// ── Intro hook ────────────────────────────────────────────────────────────────
-// A short melody for the intro, saved as ABC notation text written by the web editor (frontend lib/introHook.ts).
-// One per arrangement: arrangement_id null = the song's main arrangement (songs.hook_abc), otherwise
-// song_arrangements.hook_abc. hook_abc null or '' removes it. See the project doc intro-hooks.md.
+// ── Hooks ─────────────────────────────────────────────────────────────────────
+// Short melodies for a song arrangement (Intro, Link, Outro… — named freely), each saved as ABC notation text written
+// by the web editor (frontend lib/introHook.ts), in table song_hooks. arrangement_id NULL = the song's main arrangement.
+// png: a picture of the stave drawn by the website, for the iPad/Mac/iPhone app (which can't draw ABC). Only the plan
+// GET with ?hooks=1 (the app) returns it. See the project doc intro-hooks.md.
 const HOOK_MAX_LENGTH = 20000;
+const HOOK_PNG_MAX_LENGTH = 700000;
 
-// PUT /songs/:id/hook { arrangement_id, hook_abc }
-router.put('/:id/hook', requireAuth, requirePermission('can_manage_songs'), async (req, res, next) => {
+function cleanHook(body) {
+  const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+  if (!name) return { error: 'Give the hook a name, e.g. Intro.' };
+  const abc = body.abc;
+  if (typeof abc !== 'string' || abc.length > HOOK_MAX_LENGTH || !/^X:/m.test(abc)) {
+    return { error: "That hook couldn't be saved. Try again from the hook editor." };
+  }
+  const png = typeof body.png === 'string' && body.png.startsWith('data:image/png;base64,') && body.png.length <= HOOK_PNG_MAX_LENGTH
+    ? body.png : null;
+  return { name, abc, png };
+}
+
+// POST /songs/:id/hooks { arrangement_id, name, abc, png }
+router.post('/:id/hooks', requireAuth, requirePermission('can_manage_songs'), async (req, res, next) => {
   try {
     const songId = req.params.id;
     if (!(await songInChurch(songId, req.churchId))) return res.status(404).json({ error: 'Song not found' });
-    let abc = req.body.hook_abc;
-    if (abc === undefined || abc === null || (typeof abc === 'string' && abc.trim() === '')) abc = null;
-    else if (typeof abc !== 'string' || abc.length > HOOK_MAX_LENGTH || !/^X:/m.test(abc)) {
-      return res.status(400).json({ error: "That hook couldn't be saved. Try again from the hook editor." });
-    }
+    const h = cleanHook(req.body);
+    if (h.error) return res.status(400).json({ error: h.error });
     const arrangementId = req.body.arrangement_id || null;
-    if (arrangementId && !UUID_RE.test(arrangementId)) return res.status(404).json({ error: 'Arrangement not found' });
-    const result = arrangementId
-      ? await pool.query('UPDATE song_arrangements SET hook_abc = $1 WHERE id = $2 AND song_id = $3 RETURNING id', [abc, arrangementId, songId])
-      : await pool.query('UPDATE songs SET hook_abc = $1 WHERE id = $2 RETURNING id', [abc, songId]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Arrangement not found' });
-    res.json({ hook_abc: abc });
+    if (arrangementId) {
+      const ok = UUID_RE.test(arrangementId) &&
+        (await pool.query('SELECT 1 FROM song_arrangements WHERE id = $1 AND song_id = $2', [arrangementId, songId])).rows.length > 0;
+      if (!ok) return res.status(404).json({ error: 'Arrangement not found' });
+    }
+    const result = await pool.query(
+      `INSERT INTO song_hooks (song_id, arrangement_id, name, abc, png, position)
+       VALUES ($1, $2, $3, $4, $5,
+               COALESCE((SELECT MAX(position) + 1 FROM song_hooks WHERE song_id = $1 AND arrangement_id IS NOT DISTINCT FROM $2::uuid), 0))
+       RETURNING id, arrangement_id, name, abc, position`,
+      [songId, arrangementId, h.name, h.abc, h.png]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /songs/:id/hooks/:hookId { name, abc, png } — the picture is replaced with the notes (or cleared without one).
+router.put('/:id/hooks/:hookId', requireAuth, requirePermission('can_manage_songs'), async (req, res, next) => {
+  try {
+    const { id: songId, hookId } = req.params;
+    if (!(await songInChurch(songId, req.churchId)) || !UUID_RE.test(hookId)) return res.status(404).json({ error: 'Hook not found' });
+    const h = cleanHook(req.body);
+    if (h.error) return res.status(400).json({ error: h.error });
+    const result = await pool.query(
+      `UPDATE song_hooks SET name = $1, abc = $2, png = $3, updated_at = now() WHERE id = $4 AND song_id = $5
+       RETURNING id, arrangement_id, name, abc, position`,
+      [h.name, h.abc, h.png, hookId, songId]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Hook not found' });
+    res.json(result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /songs/:id/hooks/:hookId
+router.delete('/:id/hooks/:hookId', requireAuth, requirePermission('can_manage_songs'), async (req, res, next) => {
+  try {
+    const { id: songId, hookId } = req.params;
+    if (!(await songInChurch(songId, req.churchId)) || !UUID_RE.test(hookId)) return res.status(404).json({ error: 'Hook not found' });
+    const result = await pool.query('DELETE FROM song_hooks WHERE id = $1 AND song_id = $2 RETURNING id', [hookId, songId]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Hook not found' });
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

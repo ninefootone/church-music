@@ -1,11 +1,13 @@
-// Intro hooks: a short melody (a few bars) saved on a song arrangement, written with tap buttons and stored as
-// ABC notation text (songs.hook_abc / song_arrangements.hook_abc). The editor's own note list is kept in the
+// Hooks: short melodies (a few bars: Intro, Link, Outro…) saved on a song arrangement, written with tap buttons and
+// stored as ABC notation text (table song_hooks, several per arrangement). The editor's own note list is kept in the
 // first line of that text as a comment ("%songstack-hook {json}"), so a hook can be reopened and edited;
 // ABC readers ignore comment lines. See the project doc intro-hooks.md.
 
 export type HookMeter = '4/4' | '3/4' | '2/4' | '6/8' | '12/8'
 export const HOOK_METERS: HookMeter[] = ['4/4', '3/4', '2/4', '6/8', '12/8']
 export const HOOK_BAR_CHOICES = [1, 2, 4, 8]
+/** Suggested names; any name can be typed. */
+export const HOOK_NAMES = ['Intro', 'Link', 'Instrumental', 'Outro', 'Riff', 'Turnaround', 'Ending']
 
 /** One note or rest. d = written length in sixteenths (1 = sixteenth, 4 = quarter, 6 = dotted quarter…). */
 export interface HookNote {
@@ -188,15 +190,11 @@ export function buildHook(model: HookModel): BuiltHook {
   // Fill the rest of the hook with rests, so the bar count shows.
   const end = Math.max(cap, Math.ceil(pos / bl) * bl)
   while (pos < end) {
-    const room = bl - (pos % bl)
-    if (room === bl) { out += ' Z'; pos += bl }
-    else {
-      let left = room
-      while (left > 0) {
-        const f = FITS.find(x => x <= left && (pos % bt === 0 || x <= bt - (pos % bt))) || 1
-        out += ' z' + (f === 1 ? '' : f)
-        pos += f; left -= f
-      }
+    let left = bl - (pos % bl)
+    while (left > 0) {
+      const f = FITS.find(x => x <= left && (pos % bt === 0 || x <= bt - (pos % bt))) || 1
+      out += ' z' + (f === 1 ? '' : f)
+      pos += f; left -= f
     }
     if (pos % bl === 0) out += ' |'
   }
