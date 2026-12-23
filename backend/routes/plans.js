@@ -363,6 +363,7 @@ router.get('/:id', requireAuth, requireMemberOrGuest, async function(req, res, n
         s.ccli_number AS song_ccli_number,
         CASE WHEN sa.id IS NOT NULL THEN sa.suggested_structure ELSE s.suggested_structure END AS song_suggested_structure,
         COALESCE(sa.lyrics, s.lyrics) AS song_lyrics, -- arrangement's alternate lyrics, if any
+        CASE WHEN sa.id IS NOT NULL THEN sa.hook_abc ELSE s.hook_abc END AS song_hook_abc, -- intro hook (no fallback to main)
         s.default_duration AS song_default_duration,
         COALESCE(sa.tempo, s.tempo) AS song_tempo,
         COALESCE(sa.time_signature, s.time_signature) AS song_time_signature,

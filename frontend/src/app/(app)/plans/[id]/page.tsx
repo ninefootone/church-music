@@ -24,6 +24,7 @@ import { isSongSlot, nonSongLabel, withSongDefaultDurations } from '@/lib/planIt
 import { planTimeLabel, formatClock, isAtService, serviceOnlyLabel } from '@/lib/planTimes'
 import ServiceTimePills from '@/components/ui/ServiceTimePills'
 import { RecordingsSection } from '@/components/ui/RecordingsSection'
+import { HookDisplay } from '@/components/ui/HookDisplay'
 import type { SongFile as Recording } from '@/types'
 
 interface SongFile {
@@ -278,6 +279,12 @@ function SongItem({ item, index, planId, canAnnotate, showTimings, showDurations
                   )
                 })}
               </div>
+            </div>
+          )}
+          {item.song_hook_abc && (
+            <div className="song-section" onClick={e => e.stopPropagation()}>
+              <p className="sub-section-label">Intro hook</p>
+              <HookDisplay abc={item.song_hook_abc} displayKey={item.key_override || item.song_default_key} />
             </div>
           )}
           {editingStructure ? (

@@ -1120,4 +1120,32 @@ router.delete('/:id/arrangements/:arrangementId', requireAuth, requirePermission
 });
 
 
+// ── Intro hook ────────────────────────────────────────────────────────────────
+// A short melody for the intro, saved as ABC notation text written by the web editor (frontend lib/introHook.ts).
+// One per arrangement: arrangement_id null = the song's main arrangement (songs.hook_abc), otherwise
+// song_arrangements.hook_abc. hook_abc null or '' removes it. See the project doc intro-hooks.md.
+const HOOK_MAX_LENGTH = 20000;
+
+// PUT /songs/:id/hook { arrangement_id, hook_abc }
+router.put('/:id/hook', requireAuth, requirePermission('can_manage_songs'), async (req, res, next) => {
+  try {
+    const songId = req.params.id;
+    if (!(await songInChurch(songId, req.churchId))) return res.status(404).json({ error: 'Song not found' });
+    let abc = req.body.hook_abc;
+    if (abc === undefined || abc === null || (typeof abc === 'string' && abc.trim() === '')) abc = null;
+    else if (typeof abc !== 'string' || abc.length > HOOK_MAX_LENGTH || !/^X:/m.test(abc)) {
+      return res.status(400).json({ error: "That hook couldn't be saved. Try again from the hook editor." });
+    }
+    const arrangementId = req.body.arrangement_id || null;
+    if (arrangementId && !UUID_RE.test(arrangementId)) return res.status(404).json({ error: 'Arrangement not found' });
+    const result = arrangementId
+      ? await pool.query('UPDATE song_arrangements SET hook_abc = $1 WHERE id = $2 AND song_id = $3 RETURNING id', [abc, arrangementId, songId])
+      : await pool.query('UPDATE songs SET hook_abc = $1 WHERE id = $2 RETURNING id', [abc, songId]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Arrangement not found' });
+    res.json({ hook_abc: abc });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

@@ -16,6 +16,9 @@ import { RecordingsSection } from '@/components/ui/RecordingsSection'
 import { AddLinkModal } from '@/components/ui/AddLinkModal'
 import { Song, SongArrangement } from '@/types'
 import { ArrangementModal } from '@/components/ui/ArrangementModal'
+import { HookDisplay } from '@/components/ui/HookDisplay'
+import { HookEditorModal } from '@/components/ui/HookEditorModal'
+import { hookEditingEnabled } from '@/lib/introHook'
 import api from '@/lib/api'
 import { parseStructure } from '@/lib/structure'
 import { useChurch } from '@/context/ChurchContext'
@@ -56,6 +59,8 @@ export default function SongDetailPage() {
   const [arrModal, setArrModal] = useState<'add' | SongArrangement | null>(null)
   const [deleteArr, setDeleteArr] = useState<SongArrangement | null>(null)
   const [arrError, setArrError] = useState<string | null>(null)
+  // Intro hook editor (trial churches only — see lib/introHook.ts)
+  const [hookEditor, setHookEditor] = useState(false)
   // ?arrangement=<id> opens that arrangement (links from plans).
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('arrangement')
@@ -255,8 +260,9 @@ export default function SongDetailPage() {
   const arr = arrangements.find(a => a.id === arrId) || null
   const mainArrangementName = song.main_arrangement_name || 'Standard'
   const view = arr
-    ? { key: arr.default_key, tempo: arr.tempo, time: arr.time_signature, notes: arr.notes, structure: arr.suggested_structure }
-    : { key: song.default_key, tempo: song.tempo, time: song.time_signature, notes: song.notes, structure: song.suggested_structure }
+    ? { key: arr.default_key, tempo: arr.tempo, time: arr.time_signature, notes: arr.notes, structure: arr.suggested_structure, hook: arr.hook_abc || null }
+    : { key: song.default_key, tempo: song.tempo, time: song.time_signature, notes: song.notes, structure: song.suggested_structure, hook: song.hook_abc || null }
+  const canEditHook = canManageSongs && hookEditingEnabled(church?.id)
   // An arrangement with alternate lyrics (other verses of the same song) shows its own; otherwise the song's.
   const viewLyrics = arr?.lyrics || song.lyrics
   const inThisArrangement = (f: { arrangement_id?: string | null }) => (f.arrangement_id || null) === (arr ? arr.id : null)
@@ -494,6 +500,22 @@ export default function SongDetailPage() {
           <div className="song-section">
             <span className="section-label section-label--tight">Structure</span>
             {renderStructure(view.structure)}
+          </div>
+        )}
+
+        {(view.hook || canEditHook) && (
+          <div className="song-section">
+            <div className="hook-section-head">
+              <span className="section-label section-label--tight">Intro hook</span>
+              {canEditHook && (
+                <button className="btn btn-ghost" onClick={() => setHookEditor(true)}>
+                  {view.hook ? 'Edit hook' : '+ Add intro hook'}
+                </button>
+              )}
+            </div>
+            {view.hook
+              ? <HookDisplay abc={view.hook} />
+              : <p className="text-muted text-sm">Write the intro riff or melody line so the band can see it.</p>}
           </div>
         )}
 
@@ -735,6 +757,17 @@ export default function SongDetailPage() {
           songLyrics={song.lyrics}
           onClose={() => setArrModal(null)}
           onSaved={saved => { setArrModal(null); selectArrangement(saved.id); fetchSong() }}
+        />
+      )}
+      {hookEditor && (
+        <HookEditorModal
+          songId={song.id}
+          arrangementId={arr ? arr.id : null}
+          arrangementName={arr ? arr.name : mainArrangementName}
+          initialAbc={view.hook}
+          defaults={{ key: view.key, timeSignature: view.time, tempo: view.tempo }}
+          onClose={() => setHookEditor(false)}
+          onSaved={() => { setHookEditor(false); fetchSong() }}
         />
       )}
       {deleteArr && (
