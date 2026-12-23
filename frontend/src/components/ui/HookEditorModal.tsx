@@ -43,7 +43,7 @@ const PIANO_LOW = 60, PIANO_HIGH = 84
 function LengthIcon({ u }: { u: number }) {
   const filled = u <= 4, stem = u < 16, flags = u === 2 ? 1 : u === 1 ? 2 : 0
   return (
-    <svg viewBox="0 0 22 30" width="20" height="28" aria-hidden="true">
+    <svg viewBox="0 0 22 30" width="15" height="21" aria-hidden="true">
       <ellipse cx="8" cy="24" rx="6" ry="4.2" transform="rotate(-20 8 24)" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" />
       {stem && <line x1="13.3" y1="23" x2="13.3" y2="3" stroke="currentColor" strokeWidth="1.8" />}
       {Array.from({ length: flags }, (_, f) => (
@@ -226,7 +226,9 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, hook, 
     stopRef.current = playHook(model, 0, i => { setPlaying(i); if (i === null) setIsPlaying(false) })
   }
 
-  const pieceAt = useCallback((c: number) => built.pieces.find(p => c >= p.start && c < p.end), [built])
+  // abcjs can report a note's position a little early (e.g. on the space after a bar line: "| G12" gives the
+  // space), so take the first note that ends after it rather than one that strictly contains it.
+  const pieceAt = useCallback((c: number) => built.pieces.find(p => c < p.end), [built])
 
   const onNoteClick = useCallback((startChar: number, shiftKey: boolean) => {
     const p = pieceAt(startChar)
@@ -401,10 +403,10 @@ export function HookEditorModal({ songId, arrangementId, arrangementName, hook, 
               <button type="button" className="hook-btn" disabled={!sel} title="Make three selected notes a triplet (Y)" onClick={triplet}>Triplet</button>
             </div>
             <div className="hook-tool-group">
-              <button type="button" className="hook-btn" disabled={!sel} aria-label="Up a semitone" title="Up a semitone (↑)" onClick={() => move(1)}><ChevronUp size={18} /></button>
-              <button type="button" className="hook-btn" disabled={!sel} aria-label="Down a semitone" title="Down a semitone (↓)" onClick={() => move(-1)}><ChevronDown size={18} /></button>
+              <button type="button" className="hook-btn" disabled={!sel} aria-label="Up a semitone" title="Up a semitone (↑)" onClick={() => move(1)}><ChevronUp size={15} /></button>
+              <button type="button" className="hook-btn" disabled={!sel} aria-label="Down a semitone" title="Down a semitone (↓)" onClick={() => move(-1)}><ChevronDown size={15} /></button>
               <button type="button" className="hook-btn" disabled={!sel} title="Delete selected (Backspace)" onClick={remove}>Delete</button>
-              <button type="button" className="hook-btn" disabled={!undo.length} title="Undo (Ctrl/⌘ Z)" onClick={doUndo}><Undo2 size={16} /> Undo</button>
+              <button type="button" className="hook-btn" disabled={!undo.length} title="Undo (Ctrl/⌘ Z)" onClick={doUndo}><Undo2 size={14} /> Undo</button>
             </div>
             <div className="hook-tool-group">
               <button type="button" className="hook-btn" disabled={!(picked && sel)} title="Add new notes after the selected one (Return)"
