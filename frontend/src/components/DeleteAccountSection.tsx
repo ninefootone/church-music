@@ -89,7 +89,7 @@ export default function DeleteAccountSection() {
                 You signed in with Apple. After deleting, also remove SongStack from your Apple Account: on an iPhone or
                 iPad go to Settings → your name → Sign in with Apple, or visit{' '}
                 <a href="https://account.apple.com" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>account.apple.com</a>.
-                (Deleting from the SongStack iPad app does this for you.)
+                (Deleting from the SongStack app does this for you.)
               </p>
             )}
             <p style={{ margin: '0 0 8px', fontSize: 14 }}>Type <strong>DELETE</strong> to confirm:</p>

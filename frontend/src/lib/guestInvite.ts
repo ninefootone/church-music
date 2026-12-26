@@ -8,7 +8,7 @@ export function guestInviteMessage(opts: { name: string; churchName?: string | n
   const where = opts.churchName ? ` at ${opts.churchName}` : ''
   return `Hi ${first}, thanks for playing${where}${when}! You can see the plan and the music on SongStack:\n\n` +
     `1. Open ${opts.link}\n2. Sign in or create a free account\n\n` +
-    `The link is just for you and works once. You'll see the plans you're playing in — on the website or the SongStack iPad app.`
+    `The link is just for you and works once. You'll see the plans you're playing in — on the website or the SongStack app (iPad, iPhone or Mac).`
 }
 
 // Copy to the clipboard; false if the browser refused (then show the text for manual copying).

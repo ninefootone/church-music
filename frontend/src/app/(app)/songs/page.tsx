@@ -255,7 +255,7 @@ export default function SongsPage() {
           metronome, but most people don't need it, so it's a quiet link under the list. */}
       {canManageSongs && songs.length > 0 && (
         <p className="songs-footer-note">
-          Using the iPad metronome? <Link href="/songs/tempo" className="link-brand">Fill in tempos and time signatures</Link> for all your songs.
+          Using the app&apos;s metronome? <Link href="/songs/tempo" className="link-brand">Fill in tempos and time signatures</Link> for all your songs.
         </p>
       )}
     </div>

@@ -19,19 +19,19 @@ export default function PrivacyPage() {
 
       <main className="legal-content">
         <h1>Privacy &amp; Cookie Policy</h1>
-        <p className="legal-updated">Last updated: November 2026</p>
+        <p className="legal-updated">Last updated: December 2026</p>
 
-        <p>This policy covers the SongStack website (<strong>songstack.church</strong>), the web app (<strong>app.songstack.church</strong>) and the SongStack iPad app (together, &ldquo;the Service&rdquo;), operated by <strong>ninefootone creative ltd</strong>, a company registered in England and Wales.</p>
+        <p>This policy covers the SongStack website (<strong>songstack.church</strong>), the web app (<strong>app.songstack.church</strong>) and the SongStack app for iPad, iPhone and Mac (together, &ldquo;the Service&rdquo;), operated by <strong>ninefootone creative ltd</strong>, a company registered in England and Wales.</p>
 
         <h2>1. What data we collect</h2>
         <p><strong>Account details.</strong> When you create an account we collect your name and email address via Clerk, our authentication provider. If you sign in with Google or Apple, Clerk receives the name and email address those services share with it. If you add a profile photo, Clerk stores it.</p>
         <p><strong>Church content.</strong> If you belong to a church on the Service, we store the songs, lyrics, arrangements, service plans, files and other content you or your church upload, along with your membership of that church, your role, and any dates you mark yourself unavailable. Other members of your church can see your name and email address and the plans you are listed on.</p>
         <p><strong>Rehearsal recordings.</strong> Your church can upload audio recordings for its team to rehearse with, and a recording may include someone&apos;s voice. Recordings are church content: only signed-in members of that church can play or download them, and we record who uploaded each one. If you are on a recording and want it removed, use &ldquo;Ask to remove&rdquo; next to it (this emails your church&apos;s administrators) or contact us.</p>
-        <p><strong>Markings and annotations.</strong> From version 1.3 of the iPad app, personal pen markings you make are saved to your account so they appear on your other devices (for example a second iPad or a Mac). Only you can see them: they are not shown to your church or anyone else. (Earlier versions keep them on your device only.) If you share markings with your church, they become church content and are visible to its members.</p>
-        <p><strong>Nearby devices (iPad app).</strong> If you use &ldquo;Click on another device&rdquo; to control the metronome on a second device (for example a Mac at the sound desk), the app uses your local network, peer-to-peer Wi-Fi or Bluetooth to find and talk to your own devices nearby. Only the device names you choose and the click settings (tempo, start and stop, sound) are exchanged, directly between the two devices — nothing is sent to us. The pairing key that lets the two devices recognise each other is kept on each device.</p>
+        <p><strong>Markings and annotations.</strong> From version 1.4 of the app, personal pen markings you make are saved to your account so they appear on your other devices (for example a second iPad, an iPhone or a Mac). Only you can see them: they are not shown to your church or anyone else. (Earlier versions keep them on your device only.) If you share markings with your church, they become church content and are visible to its members.</p>
+        <p><strong>Nearby devices (app only).</strong> If you use &ldquo;Click on another device&rdquo; to control the metronome on a second device (for example a Mac at the sound desk), the app uses your local network, peer-to-peer Wi-Fi or Bluetooth to find and talk to your own devices nearby. Only the device names you choose and the click settings (tempo, start and stop, sound) are exchanged, directly between the two devices — nothing is sent to us. The pairing key that lets the two devices recognise each other is kept on each device.</p>
         <p><strong>Payments.</strong> Church administrators can subscribe to a paid plan. Payments are handled by Stripe. We never see or store card details; we keep only the subscription status and Stripe&apos;s customer and subscription references.</p>
         <p><strong>Feedback.</strong> If you send us a message through the feedback form, we receive the name, email address and message you enter. The form is protected by Google reCAPTCHA, which analyses how you interact with the form to detect bots.</p>
-        <p><strong>Usage data (website only).</strong> If you accept analytics cookies, we collect anonymised usage data (pages visited, features used) via Google Analytics. The iPad app does not include analytics or advertising tools and does not track you.</p>
+        <p><strong>Usage data (website only).</strong> If you accept analytics cookies, we collect anonymised usage data (pages visited, features used) via Google Analytics. The app does not include analytics or advertising tools and does not track you.</p>
 
         <h2>2. How we use your data</h2>
         <ul>
@@ -47,10 +47,10 @@ export default function PrivacyPage() {
 
         <h2>3. Data storage &amp; security</h2>
         <p>Account sign-in data is stored by Clerk. Song, plan and membership data is stored in a PostgreSQL database hosted on Railway. Uploaded files are stored in Cloudflare R2. The website and web app are hosted on Vercel. All data is encrypted in transit via HTTPS.</p>
-        <p>The iPad app also stores some data on your device so it works offline: downloaded songs and files, your personal markings, custom sets and a copy of your church&apos;s data. This stays on your device until you delete it, sign out of the app or delete your account.</p>
+        <p>The app also stores some data on your device so it works offline: downloaded songs and files, your personal markings, custom sets and a copy of your church&apos;s data. This stays on your device until you delete it, sign out of the app or delete your account.</p>
 
         <h2>4. Data retention &amp; deleting your account</h2>
-        <p>We keep your data for as long as your account is active. You can delete your account yourself at any time: on the website, go to Account and choose &ldquo;Delete account&rdquo;; in the iPad app, go to Settings and choose &ldquo;Delete account&rdquo; (you can also do this from the &ldquo;Join your church&rdquo; screen if you are not yet in a church). Deletion is immediate and cannot be undone.</p>
+        <p>We keep your data for as long as your account is active. You can delete your account yourself at any time: on the website, go to Account and choose &ldquo;Delete account&rdquo;; in the app, go to Settings and choose &ldquo;Delete account&rdquo; (you can also do this from the &ldquo;Join your church&rdquo; screen if you are not yet in a church). Deletion is immediate and cannot be undone.</p>
         <p>When you delete your account:</p>
         <ul>
           <li>your account and sign-in details are deleted from Clerk, and your email address is removed from our email contact list;</li>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
           <li>your name on past service plans is replaced with &ldquo;Former member&rdquo;;</li>
           <li>shared markings, rehearsal recordings and other content you contributed to your church remain with the church, without your name attached (church administrators can delete recordings at any time);</li>
           <li>if you are the last member of a church, that church and all its songs, files and plans are deleted too (we warn you before this happens);</li>
-          <li>the iPad app removes everything it stored on your device.</li>
+          <li>the app removes everything it stored on your device.</li>
         </ul>
         <p>We cannot delete an account that is the only administrator of a church that still has other members (make another member an administrator first), or that belongs to a church with an active subscription (cancel the subscription first).</p>
         <p>Some information is kept after deletion where we have to: payment and invoice records are retained by Stripe and by us for tax and accounting purposes, and emails you have sent us (for example via the feedback form) may be kept for as long as needed to respond and keep a record. We also take a nightly backup of our database and keep the most recent 14, so deleted data may remain in a backup for up to 14 days before it is overwritten.</p>
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
           <li><strong>Essential cookies</strong> — set by Clerk for authentication. These are strictly necessary and cannot be disabled.</li>
           <li><strong>Analytics cookies</strong> — set by Google Analytics (GA4) to collect anonymised usage data. These are only set if you accept analytics cookies.</li>
         </ul>
-        <p>You can withdraw analytics cookie consent at any time by clicking &ldquo;Cookie settings&rdquo; in the footer. The iPad app does not use analytics cookies.</p>
+        <p>You can withdraw analytics cookie consent at any time by clicking &ldquo;Cookie settings&rdquo; in the footer. The app does not use analytics cookies.</p>
 
         <h2>7. Third-party services</h2>
         <p>We share data only with the providers we need to run the Service:</p>
@@ -84,9 +84,9 @@ export default function PrivacyPage() {
           <li><strong>Stripe</strong> (<a href="https://stripe.com/gb/privacy" target="_blank" rel="noopener">stripe.com/gb/privacy</a>) — subscription payments</li>
           <li><strong>Brevo</strong> (<a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noopener">brevo.com/legal/privacypolicy</a>) — sending emails and managing our email contact list</li>
           <li><strong>Google Analytics</strong> and <strong>reCAPTCHA</strong> (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>) — anonymised usage analytics (website, with consent) and spam protection on the feedback form</li>
-          <li><strong>Expo</strong> (<a href="https://expo.dev/privacy" target="_blank" rel="noopener">expo.dev/privacy</a>) — delivers updates to the iPad app</li>
+          <li><strong>Expo</strong> (<a href="https://expo.dev/privacy" target="_blank" rel="noopener">expo.dev/privacy</a>) — delivers updates to the app</li>
           <li><strong>Sentry</strong> (<a href="https://sentry.io/privacy/" target="_blank" rel="noopener">sentry.io/privacy</a>) — error monitoring. When something breaks, Sentry receives the technical error details, the page address, and the browser and device type so we can fix it. We configure it not to collect cookies, request headers, request contents or your account details.</li>
-          <li><strong>Apple</strong> — distributes the iPad app through the App Store and TestFlight</li>
+          <li><strong>Apple</strong> — distributes the app through the App Store and TestFlight</li>
         </ul>
         <p>Some of these providers process data outside the UK; where they do, they rely on recognised safeguards such as the UK International Data Transfer Addendum or an adequacy decision.</p>
 

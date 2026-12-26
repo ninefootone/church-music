@@ -382,13 +382,13 @@ export default function DashboardPage() {
       </div>
       )}
 
-      {/* iPad app promo: below the cards so it never pushes plans down. Styled to match songstack.church. */}
+      {/* App promo: below the cards so it never pushes plans down. Styled to match songstack.church. */}
       {!loading && !ipadPromoDismissed && (
         <div className="card dash-app-promo">
           <div className="dash-app-promo-text">
-            <h2 className="dash-app-promo-heading">Get the iPad app!</h2>
+            <h2 className="dash-app-promo-heading">Get the app for iPad, iPhone and Mac</h2>
             <p className="dash-app-promo-body">
-              The app enables offline viewing, annotations (with Apple Pencil support), custom plans and access to the church&apos;s full song library.
+              The app enables offline viewing, annotations on iPad and Mac (with Apple Pencil support on iPad), a metronome, custom plans and access to the church&apos;s full song library.
             </p>
             <a href="https://apps.apple.com/app/apple-store/id6816034031?pt=129467903&ct=web-dashboard&mt=8" target="_blank" rel="noopener noreferrer" className="dash-app-promo-badge">
               <img src="/app-store-badge.svg" alt="Download on the App Store" />

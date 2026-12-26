@@ -22,15 +22,15 @@ export default function SupportPage() {
         <h1>Support</h1>
 
         <h2>Contact us</h2>
-        <p>Email <a href="mailto:hello@songstack.church">hello@songstack.church</a> and we&apos;ll get back to you as soon as we can. It helps if you tell us which church you belong to, whether you&apos;re using the website or the iPad app, and what you were trying to do.</p>
+        <p>Email <a href="mailto:hello@songstack.church">hello@songstack.church</a> and we&apos;ll get back to you as soon as we can. It helps if you tell us which church you belong to, whether you&apos;re using the website or the app (and on which device), and what you were trying to do.</p>
         <p>For questions about your church&apos;s songs, plans or who has access, your church&apos;s admins can usually help fastest.</p>
 
         <h2>Help guides</h2>
-        <p><strong>iPad app:</strong> open the <strong>Help</strong> tab at the bottom of the screen. It covers playing a set, marking up music, foot pedals and working offline, and it works without an internet connection.</p>
+        <p><strong>App (iPad, iPhone and Mac):</strong> open the <strong>Help</strong> tab at the bottom of the screen. It covers playing a set, marking up music, foot pedals and working offline, and it works without an internet connection.</p>
         <p><strong>Website:</strong> sign in and choose <strong>Help</strong> from the menu, or go to <Link href="/help">app.songstack.church/help</Link>.</p>
 
         <h2>Deleting your account</h2>
-        <p>You can delete your account yourself at any time. On the website, open the avatar menu, choose <strong>Account</strong> and use <strong>Delete account</strong>. In the iPad app, go to <strong>Settings</strong> and use <strong>Delete account</strong> at the bottom. Our <Link href="/privacy">privacy policy</Link> explains what is removed.</p>
+        <p>You can delete your account yourself at any time. On the website, open the avatar menu, choose <strong>Account</strong> and use <strong>Delete account</strong>. In the app, go to <strong>Settings</strong> and use <strong>Delete account</strong> at the bottom. Our <Link href="/privacy">privacy policy</Link> explains what is removed.</p>
 
         <h2>Copyright concerns</h2>
         <p>Churches add their own songs and files to SongStack and are responsible for holding the licences they need. If you believe content on SongStack infringes your copyright, email <a href="mailto:hello@songstack.church">hello@songstack.church</a> with details of the work and where it appears. We&apos;ll look into it and remove content where appropriate.</p>

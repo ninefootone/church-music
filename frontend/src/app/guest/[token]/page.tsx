@@ -114,7 +114,7 @@ export default function GuestInvitePage() {
                   I already have an account — sign in
                 </a>
                 <p className="text-muted" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-md)' }}>
-                  You&apos;ll only see the plans you&apos;re playing in. You can also use the SongStack iPad app with the same account.
+                  You&apos;ll only see the plans you&apos;re playing in. You can also use the SongStack app (iPad, iPhone or Mac) with the same account.
                 </p>
               </>
             )}

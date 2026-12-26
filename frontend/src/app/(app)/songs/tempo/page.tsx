@@ -142,7 +142,7 @@ export default function TempoPage() {
       </div>
 
       <p className="tempo-intro">
-        The iPad app&apos;s metronome starts at each song&apos;s tempo, and uses the time signature to count the beats and
+        The SongStack app&apos;s metronome starts at each song&apos;s tempo, and uses the time signature to count the beats and
         subdivisions (in threes for 6/8, 9/8 and 12/8). The tempo is the beat you count: a <strong>dotted ♩</strong> in
         6/8, 9/8 and 12/8 — so if the music says ♪ = 110, the tempo is 37. Each change saves straight away.
       </p>
@@ -229,7 +229,7 @@ export default function TempoPage() {
                 <div className="tempo-row-end">
                   {isSuspect(r) && (
                     <button type="button" className="btn btn-secondary btn-compact tempo-suggest" onClick={() => fromQuaver(r)}
-                      title={`If the music says ♪ = ${r.tempo}, the dotted ♩ tempo is ${Math.round((r.tempo ?? 0) / 3)} (the iPad shows it as ♪ = ${Math.round((r.tempo ?? 0) / 3) * 3})`}>
+                      title={`If the music says ♪ = ${r.tempo}, the dotted ♩ tempo is ${Math.round((r.tempo ?? 0) / 3)} (the app shows it as ♪ = ${Math.round((r.tempo ?? 0) / 3) * 3})`}>
                       ♪ = {r.tempo}? Use {Math.round((r.tempo ?? 0) / 3)}
                     </button>
                   )}

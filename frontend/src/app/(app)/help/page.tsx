@@ -177,7 +177,7 @@ export default function HelpPage() {
           content: () => (
             <div>
               <p className="help-content-body">
-                You can sign in with an email and password, or with your Google or Apple account. The same account works on the website and in the SongStack iPad app. The iPad app needs iPadOS 16.4 or later (an iPad from 2017 or newer); on an older iPad, use the website in Safari instead.
+                You can sign in with an email and password, or with your Google or Apple account. The same account works on the website and in the SongStack app for iPad, iPhone and Mac. The app needs iPadOS or iOS 16.4 or later (an iPad from 2017 or newer, or an iPhone 8 or newer), or a Mac with Apple silicon. On an older device, use the website instead.
               </p>
               <p className="help-content-body">
                 Your account is tied to a church. If you&apos;ve been invited to join a church on SongStack, follow the invite link in the message you received — this connects your account to that church automatically.
@@ -186,13 +186,13 @@ export default function HelpPage() {
                 If you need to join a church and don&apos;t have an invite link, ask one of your church admins. They can find the invite link on the Team page.
               </p>
               <p className="help-content-body">
-                You can belong to more than one church — for example if you play at two churches. Open the menu (your picture, top right) and choose <strong>Join or create another church</strong>, or just open another church&apos;s invite link. When you&apos;re in more than one, the same menu lists <strong>Your churches</strong>: pick one to switch. SongStack remembers your choice on each browser. In the iPad app, switch churches in <strong>Settings → Your churches</strong>.
+                You can belong to more than one church — for example if you play at two churches. Open the menu (your picture, top right) and choose <strong>Join or create another church</strong>, or just open another church&apos;s invite link. When you&apos;re in more than one, the same menu lists <strong>Your churches</strong>: pick one to switch. SongStack remembers your choice on each browser. In the app, switch churches in <strong>Settings → Account → Church</strong> (tap <strong>Change</strong>).
               </p>
               <p className="help-content-body">
-                <strong>Invited as a guest musician?</strong> Open the link you were sent, sign in or create a free account, and tap <strong>Open the plan</strong>. You&apos;ll see the plans you&apos;re playing in — on the website or in the iPad app — and nothing else in that church. See <strong>Plans → Guest musicians</strong>.
+                <strong>Invited as a guest musician?</strong> Open the link you were sent, sign in or create a free account, and tap <strong>Open the plan</strong>. You&apos;ll see the plans you&apos;re playing in — on the website or in the app — and nothing else in that church. See <strong>Plans → Guest musicians</strong>.
               </p>
               <p className="help-content-body">
-                <strong>Using Apple&apos;s Hide My Email?</strong> Apple then gives SongStack a private relay address instead of your real one, which creates a separate account that isn&apos;t connected to your church yet. Enter your church&apos;s invite code to join it (on the website, or on the <strong>Join your church</strong> screen in the iPad app), or sign in with the email address you were invited with.
+                <strong>Using Apple&apos;s Hide My Email?</strong> Apple then gives SongStack a private relay address instead of your real one, which creates a separate account that isn&apos;t connected to your church yet. Enter your church&apos;s invite code to join it (on the website, or on the <strong>Join your church</strong> screen in the app), or sign in with the email address you were invited with.
               </p>
             </div>
           ),
@@ -220,16 +220,16 @@ export default function HelpPage() {
           content: () => (
             <div>
               <p className="help-content-body">
-                You can delete your own account at any time, on the website or in the iPad app. It is immediate and can&apos;t be undone.
+                You can delete your own account at any time, on the website or in the app. It is immediate and can&apos;t be undone.
               </p>
               <p className="help-content-body">
                 <strong>On the website:</strong> open the avatar menu, choose <strong>Account</strong>, scroll below your profile to <strong>Delete account</strong>, and click <strong>Delete my account</strong>. You&apos;ll be asked to type DELETE to confirm.
               </p>
               <p className="help-content-body">
-                <strong>In the iPad app:</strong> go to <strong>Settings</strong> and use the red <strong>Delete account</strong> card at the very bottom. If you haven&apos;t joined a church yet, there&apos;s a <strong>Delete my account</strong> link on the Join your church screen.
+                <strong>In the app (iPad, iPhone or Mac):</strong> go to <strong>Settings</strong> and use the red <strong>Delete account</strong> card at the very bottom. If you haven&apos;t joined a church yet, there&apos;s a <strong>Delete my account</strong> link on the Join your church screen.
               </p>
               <p className="help-content-body">
-                <strong>What happens:</strong> your account and personal details are removed. Your name on past plans becomes &ldquo;Former member&rdquo;. Shared PDF markings you drew stay for the church but are no longer attributed to you. Your personal markings are deleted, and the iPad app clears your markings, downloads and custom sets from that iPad. Copies can remain in our nightly backups for up to 14 days.
+                <strong>What happens:</strong> your account and personal details are removed. Your name on past plans becomes &ldquo;Former member&rdquo;. Shared PDF markings you drew stay for the church but are no longer attributed to you. Your personal markings are deleted, and the app clears your markings, downloads and custom sets from the device you delete from. Copies can remain in our nightly backups for up to 14 days.
               </p>
               <p className="help-content-body">
                 <strong>When it&apos;s blocked:</strong> you&apos;ll see a message explaining why, and nothing is changed. This happens if you&apos;re the only admin of a church that still has other members (make someone else an admin from the Team page first), or if your church has an active subscription (cancel it under <strong>Settings → Billing</strong> first).
@@ -433,7 +433,7 @@ export default function HelpPage() {
                 <strong>Asking for a recording to be removed:</strong> if you&apos;re on a recording and would rather it wasn&apos;t shared, click <strong>Ask to remove</strong> next to it. This emails your church&apos;s admins, who can reply to you and delete it.
               </p>
               <p className="help-content-body">
-                Recordings can only be played by signed-in members of your church. They aren&apos;t included in shared plan links or plan emails. In the iPad app, tap <strong>Listen</strong> in the song viewer to play them; they also download with your plans for offline use.
+                Recordings can only be played by signed-in members of your church. They aren&apos;t included in shared plan links or plan emails. In the app, tap <strong>Listen</strong> in the song viewer to play them; they also download with your plans for offline use.
               </p>
             </div>
           ),
@@ -444,7 +444,7 @@ export default function HelpPage() {
           content: () => (
             <div>
               <p className="help-content-body">
-                The iPad app&apos;s metronome starts at each song&apos;s <strong>tempo</strong>, and uses the <strong>time signature</strong> to click the quavers (in threes for 6/8, 9/8 and 12/8) and to accent the first beat. To fill these in quickly for your whole library, go to <strong>Songs</strong> and click <strong>Fill in tempos and time signatures</strong> under the list (admins and members with <strong>Add &amp; edit songs</strong>).
+                The metronome in the SongStack app (iPad, iPhone and Mac) starts at each song&apos;s <strong>tempo</strong>, and uses the <strong>time signature</strong> to click the quavers (in threes for 6/8, 9/8 and 12/8) and to accent the first beat. To fill these in quickly for your whole library, go to <strong>Songs</strong> and click <strong>Fill in tempos and time signatures</strong> under the list (admins and members with <strong>Add &amp; edit songs</strong>).
               </p>
               <p className="help-content-body">
                 The page starts on <strong>Missing something</strong>: every song (and each extra arrangement) that&apos;s missing a tempo or time signature. Type a tempo and press Tab or Enter, or pick a time signature — each change saves straight away and shows <strong>✓ Saved</strong>. Songs you finish stay on the list until you reload, so it doesn&apos;t jump about while you work. <strong>All songs</strong> shows everything, and you can search by title or author.
@@ -521,7 +521,7 @@ export default function HelpPage() {
                 The plan page and share link show a time pill for each service above the running order. With <strong>Show timings</strong> on, tap a time to see the running-order times for that service (it starts on the first one).
               </p>
               <p className="help-content-body">
-                <strong>Something only at one service:</strong> if an item only happens at one of the times — a baptism at 9:15, say — open the plan builder, tap the arrow on that item and untick the other time under <strong>Services</strong>. It&apos;s then labelled &quot;9:15 am only&quot; on the plan, the share link, the Plans overview, emails and the iPad app. With <strong>Show timings</strong> on, picking the other time greys it out and leaves it out of that service&apos;s times. This works for songs too. If you change the plan&apos;s start time later, items marked for the old time go back to being at every service, so check them.
+                <strong>Something only at one service:</strong> if an item only happens at one of the times — a baptism at 9:15, say — open the plan builder, tap the arrow on that item and untick the other time under <strong>Services</strong>. It&apos;s then labelled &quot;9:15 am only&quot; on the plan, the share link, the Plans overview, emails and the app. With <strong>Show timings</strong> on, picking the other time greys it out and leaves it out of that service&apos;s times. This works for songs too. If you change the plan&apos;s start time later, items marked for the old time go back to being at every service, so check them.
               </p>
               <p className="help-content-body">
                 <strong>When the services stop being the same:</strong> open the plan and click <strong>Split into separate plans</strong> at the bottom of the page. Each extra time becomes its own plan with a copy of everything at that time — songs, keys, notes and musicians — and the original keeps the first time. Anything marked for one service only goes into that service&apos;s plan alone. From then on, changes to one plan don&apos;t affect the other. Each plan has its own share link, so send the new link to anyone playing at the later service. Splitting needs the <strong>Add &amp; edit plans</strong> permission and isn&apos;t available on the free plan.
@@ -613,10 +613,10 @@ export default function HelpPage() {
                 The link works once, only for that person, and until a week after the plan. It&apos;s only shown when you create it — if it gets lost, click <strong>New link</strong> next to their name on the plan (the old link then stops working). On the plan they show as <strong>Guest (not joined yet)</strong> until they&apos;ve used it.
               </p>
               <p className="help-content-body">
-                <strong>What the guest does:</strong> they open the link, sign in or create a free account, and tap <strong>Open the plan</strong>. They can use the website or the SongStack iPad app with the same account.
+                <strong>What the guest does:</strong> they open the link, sign in or create a free account, and tap <strong>Open the plan</strong>. They can use the website or the SongStack app (iPad, iPhone or Mac) with the same account.
               </p>
               <p className="help-content-body">
-                <strong>What guests can see:</strong> only the published plans they&apos;re on, from now until a week after each plan — not your song library, other plans, Discover, stats or your team. They can view shared markings on the iPad but not add them. Once a week has passed since their last plan, they see nothing.
+                <strong>What guests can see:</strong> only the published plans they&apos;re on, from now until a week after each plan — not your song library, other plans, Discover, stats or your team. They can view shared markings in the app but not add them. Once a week has passed since their last plan, they see nothing.
               </p>
               <p className="help-content-body">
                 <strong>Another plan:</strong> to add someone who has already joined as a guest to another plan, pick them in the musician search like a member (they&apos;re labelled <strong>Guest</strong>).
@@ -875,7 +875,7 @@ export default function HelpPage() {
                 <strong>Manage playlists:</strong> can add, edit, and delete playlist links on the dashboard.
               </p>
               <p className="help-content-body">
-                <strong>Add notes to plan items:</strong> can add notes to items in a plan. In the SongStack iPad app, it also lets them draw shared markings on a PDF — markings the whole church can see (everyone can hide or show them).
+                <strong>Add notes to plan items:</strong> can add notes to items in a plan. In the SongStack app on iPad or Mac, it also lets them draw shared markings on a PDF — markings the whole church can see (everyone can hide or show them).
               </p>
               <p className="help-content-body">
                 To change a member&apos;s role or permissions, go to the <strong>Team</strong> page and click on their name.
